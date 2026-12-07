@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뽑기판 원정대</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 배치: 초록 책상 매트 위에 노란 뽑기판(왼쪽)과 종이 쪽지 패널(오른쪽) */
+  --mat:#245848; --mat-line:#2f6b58; --board:#f4bf1f; --ink:#1b2757; --red:#d7362c;
+  --paper:#f8f1de; --blue:#2f5fc4; --hole:#33241a; --ok:#1f8a4c;
+  --display:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--body);color:var(--ink);background:var(--mat);
+  background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+  background-size:32px 32px;font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;color:var(--paper)}
+.top h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spacing:1px;margin-right:auto;
+  text-shadow:3px 3px 0 var(--red)}
+.chip{background:var(--paper);color:var(--ink);padding:4px 12px;border-radius:3px;font-variant-numeric:tabular-nums;
+  box-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.chip b{font-family:var(--display);font-weight:400;font-size:18px}
+.chip .heart{color:var(--red)}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+/* 뽑기판 */
+.boardbox{background:var(--board);border:5px solid var(--red);padding:14px;box-shadow:6px 6px 0 rgba(0,0,0,.3);position:relative}
+.boardbox h2{font-family:var(--display);font-weight:400;margin:0 0 2px;font-size:24px;color:var(--red);text-align:center;letter-spacing:4px}
+.boardbox .sub{text-align:center;margin:0 0 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cell{aspect-ratio:1;position:relative;display:flex;align-items:center;justify-content:center;border-radius:2px;min-width:0}
+.tab{border:2px dashed rgba(27,39,87,.55);background:var(--paper);padding:0;transition:transform .12s}
+.tab.c1{background:#f6d5cf}.tab.c2{background:#cfdcf6}
+.tab:hover:not(:disabled){transform:translateY(-3px) rotate(-2deg)}
+.tab:disabled{cursor:default;opacity:.8}
+.tab .no{font-family:var(--display);font-size:clamp(16px,4vw,24px);opacity:.75}
+.tab .peek{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5vw,30px);opacity:.38;filter:grayscale(.4)}
+.open{background:var(--hole);color:var(--paper);box-shadow:inset 0 3px 8px rgba(0,0,0,.6)}
+.open .in{font-size:clamp(20px,5.5vw,34px);line-height:1;text-align:center}
+.open .txt{font-family:var(--display);font-size:clamp(12px,3vw,17px);line-height:1.15;text-align:center}
+.open.k-blank .txt{color:#8d7a6a;font-size:clamp(18px,4.5vw,26px)}
+.open.k-again .txt{color:var(--board)}
+.open.k-atk .txt{color:#ff9a8f}.open.k-hp .txt{color:#9fe0b6}
+.open.k-gold{box-shadow:inset 0 0 0 3px var(--board),inset 0 3px 8px rgba(0,0,0,.6)}
+.hint{position:absolute;right:3px;bottom:1px;font-size:12px;font-variant-numeric:tabular-nums;background:var(--paper);color:var(--ink);
+  border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.flap{position:absolute;inset:0;background:var(--paper);border:2px dashed rgba(27,39,87,.55);transform-origin:top left;
+  animation:tear .5s ease-in forwards;pointer-events:none;z-index:2}
+@keyframes tear{to{transform:rotate(38deg) translate(20%,120%);opacity:0}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0;padding:0;list-style:none;font-size:13px;font-variant-numeric:tabular-nums}
+.legend b{font-family:var(--display);font-weight:400}
+/* 쪽지 패널 */
+.side{display:flex;flex-direction:column;gap:12px}
+.note{background:var(--paper);padding:12px 14px;box-shadow:4px 4px 0 rgba(0,0,0,.25)}
+.note h3{font-family:var(--display);font-weight:400;font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.note h3 small{font-family:var(--body);font-size:12px;font-weight:400}
+.msg{min-height:3em;border-left:5px solid var(--blue)}
+.empty{font-size:13px;opacity:.75;margin:0}
+.cards,.row{display:flex;flex-wrap:wrap;gap:6px}
+.u{width:76px;background:#fff;border:2px solid var(--ink);border-radius:4px;padding:4px 4px 5px;text-align:center;position:relative;
+  transition:transform .12s,opacity .3s}
+.u .ic{font-size:26px;line-height:1.2}
+.u .nm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u .lv{position:absolute;top:0;left:3px;font-size:11px;color:var(--red)}
+.u .hp{height:5px;background:#d9d2c0;border-radius:3px;overflow:hidden;margin:3px 0}
+.u .hp i{display:block;height:100%;background:var(--ok);transition:width .15s}
+.u .st{font-size:10.5px;white-space:nowrap;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.u.boss{width:108px;border-color:var(--red);border-width:3px}.u.boss .ic{font-size:40px}
+.u.dead{opacity:.18;transform:rotate(12deg) scale(.9)}
+.u .dmg{position:absolute;left:50%;top:0;transform:translateX(-50%);color:var(--red);font-family:var(--display);font-size:16px;
+  animation:pop .6s forwards;pointer-events:none}
+@keyframes pop{to{top:-22px;opacity:0}}
+.go{font-family:var(--display);font-size:22px;letter-spacing:2px;background:var(--red);color:var(--paper);border:0;padding:12px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.3)}
+.go:disabled{background:#8f8a80;cursor:not-allowed}
+.go.ready{animation:nudge 1s infinite}
+@keyframes nudge{50%{transform:translateY(-3px)}}
+/* 전투 */
+.bf{background:var(--paper);padding:16px;box-shadow:6px 6px 0 rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px;min-height:340px;justify-content:center}
+.bf .row{justify-content:center}
+.bf .vs{text-align:center;font-family:var(--display);color:var(--red);font-size:18px;letter-spacing:6px;border-top:2px dashed var(--ink);border-bottom:2px dashed var(--ink);padding:2px}
+.bf .foe .u.atk{transform:translateY(10px)}.bf .ally .u.atk{transform:translateY(-10px)}
+.speed{align-self:center;background:var(--paper);border:2px solid var(--ink);padding:4px 14px;border-radius:3px}
+/* 알림창 */
+.modal{position:fixed;inset:0;background:rgba(15,30,25,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal[hidden]{display:none}
+.sheet{background:var(--paper);max-width:520px;width:100%;padding:22px;border:5px solid var(--ink);box-shadow:8px 8px 0 rgba(0,0,0,.4)}
+.sheet h2{font-family:var(--display);font-weight:400;font-size:28px;margin:0 0 6px;color:var(--red);text-wrap:balance}
+.sheet p{margin:0 0 14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:left;background:#fff;border:2px solid var(--ink);padding:10px 12px;border-radius:3px}
+.opts button:hover{background:var(--board)}
+.opts b{font-family:var(--display);font-weight:400;font-size:18px;display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>뽑기판 원정대</h1>
+    <span class="chip">밤 <b id="tRound">1</b>/10</span>
+    <span class="chip">목숨 <b class="heart" id="tLives">♥♥♥</b></span>
+    <span class="chip">남은 뜯기 <b id="tPulls">6</b></span>
+  </header>
+  <main>
+    <section id="stage" aria-live="polite"></section>
+    <aside class="side">
+      <div class="note msg" id="msg"></div>
+      <div class="note"><h3>오늘 밤 쳐들어올 적</h3><div class="cards" id="foes"></div></div>
+      <div class="note"><h3><span>내 장난감 <span id="sqCount"></span></span><small id="bonus"></small></h3><div class="cards" id="squad"></div></div>
+      <button class="go" id="go" type="button">전투 시작</button>
+    </aside>
+  </main>
+</div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<script src="shared.js"></script>
+<script src="data.js"></script>
+<script>
+const $ = s => document.querySelector(s), R = Math.random;
+const { DEFS, ORDER, FOE, K, PULLS, CAP, genBoard, REWARDS } = PB;
+let S, speed = 1, last = -1;
+
+function fresh() {
+  return { round: 1, lives: 3, squad: [], g: { atk: 0, hp: 0 }, up: { pulls: 0, less: 0, peek: 0, gold: 0, again: 0 },
+    phase: 'board', board: null, pulls: 0, rewards: null,
+    msg: '칸을 골라 뜯으세요. 뜯은 칸의 숫자는 <b>주변 8칸에 숨은 당첨 칸 수</b>입니다. 같은 장난감 3개는 ★로 합쳐집니다.' };
+}
+function newBoard() { S.board = genBoard(S.up, R); S.pulls = PULLS + S.up.pulls; S.phase = 'board'; last = -1; }
+const myRoster = () => Core.roster(S.squad, DEFS, ORDER, S.g);
+const foes = () => Core.wave(S.round, FOE, K);
+
+function cellHTML(c, i) {
+  if (!c.open) return '<button type="button" class="cell tab c' + (i % 3) + '" data-i="' + i + '" aria-label="' + (i + 1) + '번 칸 뜯기"' +
+    (S.pulls <= 0 || S.phase !== 'board' ? ' disabled' : '') + '>' + (c.peek ? '<span class="peek">' + inner(c, true) + '</span>' : '') + '<span class="no">' + (i + 1) + '</span></button>';
+  return '<div class="cell open k-' + c.c + '">' + (i === last ? '<span class="flap"></span>' : '') + inner(c) + '<span class="hint" title="주변 당첨 칸 수">' + c.hint + '</span></div>';
+}
+function inner(c, plain) {
+  if (c.c === 'unit') return '<span class="in">' + DEFS[c.k].icon + '</span>';
+  if (c.c === 'gold') return '<span class="in">' + DEFS[c.k].icon + (plain ? '' : '<br><span class="txt">★</span>') + '</span>';
+  const t = { again: '한 번<br>더', atk: '딱지<br>공+1', hp: '사탕<br>체+4', blank: '꽝' }[c.c];
+  return plain ? (c.c === 'blank' ? '꽝' : '?') : '<span class="txt">' + t + '</span>';
+}
+function render() {
+  $('#tRound').textContent = Math.min(S.round, 10);
+  $('#tLives').textContent = '♥'.repeat(Math.max(0, S.lives)) || '0';
+  $('#tPulls').textContent = S.pulls;
+  $('#msg').innerHTML = S.msg;
+  if (S.phase !== 'battle') {
+    const left = {}; S.board.forEach(c => { if (!c.open) left[c.c] = (left[c.c] || 0) + 1; });
+    const lg = [['unit', '장난감'], ['gold', '★ 장난감'], ['again', '한 번 더'], ['atk', '딱지'], ['hp', '사탕'], ['blank', '꽝']]
+      .filter(x => left[x[0]]).map(x => '<li>' + x[1] + ' <b>' + left[x[0]] + '</b></li>').join('');
+    $('#stage').innerHTML = '<div class="boardbox"><h2>행운의 뽑기판</h2><p class="sub">한 칸 뜯을 때마다 뜯기 1회 · 숫자는 주변 당첨 칸 수</p>' +
+      '<div class="grid">' + S.board.map(cellHTML).join('') + '</div><ul class="legend" aria-label="아직 판에 남은 것"><li>판에 남은 것</li>' + lg + '</ul></div>';
+  }
+  const f = foes();
+  $('#foes').innerHTML = f.map(Core.card).join('');
+  const sq = myRoster();
+  $('#sqCount').textContent = S.squad.length + '/' + CAP;
+  $('#bonus').textContent = (S.g.atk || S.g.hp) ? '전체 보너스 공+' + S.g.atk + ' 체+' + S.g.hp : '';
+  $('#squad').innerHTML = sq.length ? sq.map(Core.card).join('') : '<p class="empty">아직 장난감이 없습니다. 판에서 뽑아 보세요.</p>';
+  const go = $('#go');
+  go.disabled = S.phase !== 'board' || !S.squad.length && S.pulls > 0;
+  go.classList.toggle('ready', S.phase === 'board' && S.pulls <= 0);
+  go.textContent = S.phase === 'battle' ? '전투 중…' : '전투 시작';
+  renderModal();
+}
+function renderModal() {
+  const m = $('#modal'), sh = $('#sheet');
+  if (S.phase === 'reward') {
+    sh.innerHTML = '<h2>밤 ' + S.round + ' 승리!</h2><p>문방구 아저씨가 판을 하나 고쳐 줍니다. 하나를 고르세요.</p><div class="opts">' +
+      S.rewards.map((id, i) => { const r = REWARDS.find(x => x.id === id); return '<button type="button" data-rw="' + i + '"><b>' + r.t + '</b>' + r.d + '</button>'; }).join('') + '</div>';
+  } else if (S.phase === 'lost') {
+    sh.innerHTML = '<h2>장난감들이 쓰러졌습니다</h2><p>목숨이 1 줄었습니다. 장난감은 그대로 두고, 새 판을 받아 같은 밤에 다시 도전합니다.</p><div class="opts"><button type="button" data-act="retry"><b>새 판 받기</b>밤 ' + S.round + ' 다시 도전</button></div>';
+  } else if (S.phase === 'over') {
+    sh.innerHTML = '<h2>책상을 빼앗겼습니다</h2><p>밤 ' + S.round + '에서 끝났습니다.</p><div class="opts"><button type="button" data-act="new"><b>처음부터 다시</b>밤 1로 돌아갑니다</button></div>';
+  } else if (S.phase === 'won') {
+    sh.innerHTML = '<h2>열 밤을 모두 지켜 냈습니다!</h2><p>올빼미 대장이 물러갔습니다. 남은 목숨 ' + S.lives + '.</p><div class="opts"><button type="button" data-act="new"><b>한 판 더</b>밤 1부터 새로 시작</button></div>';
+  } else { m.hidden = true; return; }
+  m.hidden = false;
+}
+function tear(i) {
+  const c = S.board[i];
+  if (!c || c.open || S.pulls <= 0 || S.phase !== 'board') return;
+  c.open = true; S.pulls--; last = i;
+  if (c.c === 'unit' || c.c === 'gold') {
+    const d = DEFS[c.k], r = Core.addUnit(S.squad, c.k, c.lvl, CAP);
+    if (r.overflow) { S.g.hp += 3; S.msg = '자리가 없어 <b>' + d.name + '</b>을(를) 부품으로 썼습니다. 모든 장난감 체력 +3.'; }
+    else S.msg = '<b>' + d.icon + ' ' + d.name + '</b> 획득! ' + d.role + '.' + (r.merges ? ' 같은 장난감 3개가 합쳐져 <b>' + '★'.repeat(r.unit.lvl - 1) + '</b> 등급이 됐습니다.' : '');
+  } else if (c.c === 'again') { S.pulls++; S.msg = '<b>한 번 더!</b> 뜯기 횟수가 줄지 않았습니다.'; }
+  else if (c.c === 'atk') { S.g.atk++; S.msg = '<b>딱지</b>를 뽑았습니다. 모든 장난감 공격 +1.'; }
+  else if (c.c === 'hp') { S.g.hp += 4; S.msg = '<b>사탕</b>을 뽑았습니다. 모든 장난감 체력 +4.'; }
+  else S.msg = '<b>꽝!</b> 숫자 ' + c.hint + ': 주변 8칸 중 ' + c.hint + '칸이 당첨입니다.';
+  if (S.pulls <= 0) S.msg += ' 뜯기를 다 썼습니다. <b>전투 시작</b>을 누르세요.';
+  render();
+}
+function battle() {
+  if (S.phase !== 'board') return;
+  S.phase = 'battle'; S.msg = '장난감들이 책상을 지킵니다.'; render();
+  const st = $('#stage');
+  st.innerHTML = '<div id="bfwrap"></div><p style="text-align:center;margin:12px 0 0"><button type="button" class="speed" id="spd">' + (speed > 1 ? '보통 속도로' : '빠르게 보기') + '</button></p>';
+  $('#spd').onclick = e => { speed = speed > 1 ? 1 : 4; e.target.textContent = speed > 1 ? '보통 속도로' : '빠르게 보기'; };
+  Core.run($('#bfwrap'), myRoster(), foes(), { speed: () => speed, vs: '책상 위 전투' }).then(res => {
+    if (res === 'win') {
+      if (S.round >= 10) { S.phase = 'won'; S.round = 10; }
+      else {
+        const pool = REWARDS.filter(r => r.id !== 'life' || S.lives < 5).map(r => r.id);
+        S.rewards = []; while (S.rewards.length < 3) { const x = pool.splice(Math.floor(R() * pool.length), 1)[0]; S.rewards.push(x); }
+        S.phase = 'reward';
+      }
+      S.msg = '이겼습니다!';
+    } else { S.lives--; S.phase = S.lives > 0 ? 'lost' : 'over'; S.msg = '졌습니다.'; }
+    render();
+  });
+}
+function choose(i) {
+  const id = S.rewards[i];
+  if (id === 'atk') S.g.atk += 2; else if (id === 'hp') S.g.hp += 10; else if (id === 'life') S.lives++; else S.up[id]++;
+  S.round++; newBoard();
+  S.msg = '밤 ' + S.round + '. 새 판을 받았습니다. 오늘 쳐들어올 적을 보고 뜯을 칸을 고르세요.';
+  render();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.i) tear(+t.dataset.i);
+  else if (t.id === 'go') battle();
+  else if (t.dataset.rw) choose(+t.dataset.rw);
+  else if (t.dataset.act === 'retry') { newBoard(); S.msg = '새 판입니다. 밤 ' + S.round + ' 다시 도전!'; render(); }
+  else if (t.dataset.act === 'new') { S = fresh(); newBoard(); render(); }
+});
+function start(data) {
+  S = data && data.round && data.board ? data : fresh();
+  if (!S.board) newBoard();
+  if (S.phase === 'battle') S.phase = 'board';
+  render();
+}
+window.claude?.hot?.snapshot(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>심연의 선원들</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 배치: 위는 18밤 항로, 왼쪽은 수면에서 심연까지의 수심 단면, 오른쪽은 항해 일지 */
+  --abyss:#030d18; --deep:#0a2740; --shal:#1f7d8c; --foam:#e6efe8; --lamp:#f3b35a; --danger:#ff7361; --ok:#63d6a0;
+  --panel:#0c1f31; --rule:rgba(230,239,232,.18);
+  --display:"Gowun Batang","AppleMyungjo","Batang",serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--body);color:var(--foam);background:var(--abyss);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px}
+.top h1{font-family:var(--display);font-weight:700;font-size:30px;margin:0;margin-right:auto;letter-spacing:2px;color:var(--lamp)}
+.chip{font-variant-numeric:tabular-nums;font-size:14px;opacity:.9}
+.chip b{font-family:var(--display);font-size:20px;color:var(--foam)}
+.chip .hull{color:var(--lamp);letter-spacing:2px}
+/* 항로 */
+.route{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0;display:flex;flex-direction:column;gap:8px}
+.segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}
+@media (max-width:760px){.segs{grid-template-columns:minmax(0,1fr)}}
+.seg{opacity:.5;min-width:0}.seg.cur,.seg.done{opacity:1}
+.seg .sn{font-family:var(--display);font-size:13px;display:block;margin-bottom:4px}
+.seg.cur .sn{color:var(--lamp);font-weight:700}
+.seg ol{list-style:none;margin:0;padding:0;display:flex;gap:4px}
+.seg li{flex:1 1 0;min-width:0;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;padding:3px 0;border:1px solid var(--rule);border-radius:3px;white-space:nowrap}
+.seg li.e{border-style:dashed;border-color:rgba(243,179,90,.6)}
+.seg li.b{border-color:var(--danger);color:var(--danger);flex-grow:1.4}
+.seg li.done{background:rgba(99,214,160,.18);border-color:transparent;color:var(--ok)}
+.seg li.now{background:var(--lamp);color:#1a1206;border-color:var(--lamp);font-weight:600;animation:beat 1.6s infinite}
+@keyframes beat{50%{box-shadow:0 0 0 4px rgba(243,179,90,.25)}}
+.rule{margin:0;font-size:13px;opacity:.85}.rule b{color:var(--lamp);font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+/* 수심 단면 */
+.sea{border:1px solid var(--rule);border-radius:6px;overflow:hidden;position:relative}
+.sky{background:linear-gradient(#162a47,#2c5f7c);height:58px;position:relative;padding:8px 12px 0 92px;font-size:12.5px;text-align:right}
+.boat{position:absolute;left:14px;bottom:5px;width:64px;height:40px;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(2px) rotate(-1.5deg)}}
+.wave{position:absolute;left:0;right:0;bottom:-1px;height:9px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='9'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V9 H0Z' fill='%231f7d8c'/%3E%3C/svg%3E") repeat-x;animation:drift 3.5s linear infinite}
+@keyframes drift{to{background-position-x:-40px}}
+.zones{list-style:none;margin:0;padding:0;position:relative;overflow:hidden}
+.z{display:grid;grid-template-columns:76px 46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:0 12px 0 0;height:64px;border-bottom:1px solid rgba(255,255,255,.07);transition:opacity .3s,background-color .3s}
+.z1{background:#1f7d8c}.z2{background:#196a7c}.z3{background:#135468}.z4{background:#0d3f55}.z5{background:#082a40}.z6{background:#041828}
+.z .m{font-variant-numeric:tabular-nums;font-size:12px;text-align:right;opacity:.8;padding-left:34px}
+.z .ic{font-size:30px;line-height:1;text-align:center;display:block}
+.z .nm{font-family:var(--display);font-weight:700;font-size:16px}
+.z .ds{font-size:12px;opacity:.8;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z .risk{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;line-height:1.3}
+.z .risk b{display:block;font-size:17px;color:var(--danger)}
+.z .risk b.safe{color:var(--ok)}
+.z.cur{box-shadow:inset 0 0 0 2px var(--lamp);background-image:linear-gradient(90deg,rgba(243,179,90,.24),transparent 70%)}
+.z.passed{opacity:.6}
+.line{position:absolute;left:22px;top:0;width:2px;background:var(--foam);height:max(0px,calc(var(--d) * 64px - 32px));transition:height .4s cubic-bezier(.3,.7,.3,1);z-index:2;pointer-events:none}
+.line::after{content:"";position:absolute;left:-6px;bottom:-11px;width:13px;height:13px;border:2px solid var(--lamp);border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(45deg)}
+.zones[style*="--d:0"] .line{opacity:0}
+.line.snap{background:var(--danger);animation:snap .5s forwards}
+@keyframes snap{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px);opacity:1}100%{transform:translateY(40px);opacity:0}}
+.bub{position:absolute;bottom:-12px;width:6px;height:6px;border:1px solid rgba(230,239,232,.55);border-radius:50%;animation:rise linear infinite;pointer-events:none;z-index:1}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:.7}100%{transform:translate(10px,-400px);opacity:0}}
+.fly{position:absolute;left:-15px;top:-15px;font-size:30px;line-height:1;z-index:3;pointer-events:none}
+.toast{position:absolute;left:50%;top:38%;font-family:var(--display);font-weight:700;font-size:32px;color:var(--lamp);z-index:4;pointer-events:none;
+  text-shadow:0 0 18px rgba(243,179,90,.8);animation:toast 1.1s ease-out forwards;white-space:nowrap}
+@keyframes toast{0%{transform:translate(-50%,10px) scale(.6);opacity:0}25%{transform:translate(-50%,0) scale(1.1);opacity:1}100%{transform:translate(-50%,-40px) scale(1);opacity:0}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--panel)}
+.ctrl button{flex:1 1 180px;border:1px solid var(--foam);background:transparent;border-radius:4px;padding:10px 12px;text-align:left;line-height:1.3;transition:background-color .15s,transform .1s}
+.ctrl button:active:not(:disabled){transform:scale(.98)}
+.ctrl button b{font-family:var(--display);font-size:18px;display:block}
+.ctrl button.deep{border-color:var(--danger)}.ctrl button.deep b{color:var(--danger)}
+.ctrl button.reel,.ctrl button.cast{border-color:var(--lamp)}.ctrl button.reel b,.ctrl button.cast b{color:var(--lamp)}
+.ctrl button:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.ctrl button:disabled{opacity:.4;cursor:not-allowed}
+/* 항해 일지 */
+.side{display:flex;flex-direction:column;gap:12px}
+.note{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px}
+.note h3{font-family:var(--display);font-weight:700;font-size:16px;margin:0 0 8px;color:var(--lamp);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.note h3 small{font-family:var(--body);font-size:12px;font-weight:400;color:var(--foam);opacity:.8}
+.tag{font-family:var(--body);font-size:11px;font-weight:600;border:1px solid currentColor;border-radius:3px;padding:0 6px;margin-left:6px}
+.tag.e{color:var(--lamp)}.tag.b{color:var(--danger)}
+.msg{min-height:3.4em;border-left:3px solid var(--lamp)}
+.empty{font-size:13px;opacity:.7;margin:0}
+.cards,.row{display:flex;flex-wrap:wrap;gap:6px}
+.u{width:76px;background:#12304a;border:1px solid rgba(230,239,232,.35);border-radius:6px;padding:4px 4px 5px;text-align:center;position:relative;transition:opacity .45s,transform .45s,background-color .12s}
+.u .ic{font-size:26px;line-height:1.2}
+.u .nm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u .lv{position:absolute;top:0;left:3px;font-size:11px;color:var(--lamp)}
+.u .hp{height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden;margin:3px 0}
+.u .hp i{display:block;height:100%;background:var(--ok);transition:width .15s}
+.u .st{font-size:10.5px;white-space:nowrap;letter-spacing:-.3px;font-variant-numeric:tabular-nums;opacity:.9}
+.u.boss{width:108px;border-color:var(--danger);border-width:2px}.u.boss .ic{font-size:40px}
+.u.fresh{animation:fresh .7s ease-out}
+@keyframes fresh{0%{transform:scale(.3) translateY(-20px);opacity:0;box-shadow:0 0 0 0 var(--lamp)}55%{transform:scale(1.15);opacity:1;box-shadow:0 0 18px 4px rgba(243,179,90,.7)}100%{transform:none;box-shadow:0 0 0 0 transparent}}
+.u.in{animation:enter .45s ease-out backwards;animation-delay:calc(var(--i) * 70ms)}
+.foe .u.in{--from:-26px}.ally .u.in{--from:26px}
+@keyframes enter{from{transform:translateY(var(--from,20px));opacity:0}}
+.u.hurt{background:#6b2a2a}
+.u.dead{opacity:.12;transform:translateY(14px) rotate(8deg) scale(.88)}
+.u .dmg{position:absolute;left:50%;top:0;transform:translateX(-50%);color:var(--danger);font-weight:600;font-size:15px;animation:pop .65s forwards;pointer-events:none;z-index:2}
+@keyframes pop{0%{top:6px;opacity:0}20%{opacity:1}100%{top:-24px;opacity:0}}
+.go{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:2px;background:var(--lamp);color:#1a1206;border:0;border-radius:4px;padding:12px}
+.go:disabled{background:#4b5560;color:#aab;cursor:not-allowed}
+.go.ready{animation:glow 1.4s infinite}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(243,179,90,.7)}70%{box-shadow:0 0 0 12px rgba(243,179,90,0)}100%{box-shadow:0 0 0 0 rgba(243,179,90,0)}}
+/* 밤 전투 */
+.bf{position:relative;overflow:hidden;border:1px solid var(--rule);border-radius:6px;padding:18px 12px;display:flex;flex-direction:column;gap:14px;min-height:400px;justify-content:center;
+  background:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 9%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 44% 14%,#fff 50%,transparent 51%),
+    radial-gradient(1px 1px at 91% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 27% 6%,#fff 50%,transparent 51%),radial-gradient(40px 40px at 88% 12%,rgba(243,179,90,.35),transparent 70%),
+    linear-gradient(#050d1c,#0d2a44 55%,#06182a);animation:dusk .8s ease-out}
+@keyframes dusk{from{filter:brightness(1.9) saturate(.6)}}
+.bf .row{justify-content:center;position:relative;z-index:1}
+.bf .vs{text-align:center;font-family:var(--display);color:var(--lamp);letter-spacing:6px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:3px}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+.shot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 10px 3px rgba(255,115,97,.7)}
+.shot.ally{background:var(--lamp);box-shadow:0 0 10px 3px rgba(243,179,90,.7)}
+.ring{position:absolute;width:26px;height:26px;border-radius:50%;border:3px solid var(--danger)}
+.ring.ally{border-color:var(--lamp)}
+.banner{position:absolute;left:0;right:0;top:50%;z-index:3;text-align:center;font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:4px;padding:14px;
+  background:rgba(3,13,24,.86);border-top:1px solid var(--lamp);border-bottom:1px solid var(--lamp);color:var(--lamp);animation:banner .5s ease-out both}
+.banner.lose{color:var(--danger);border-color:var(--danger)}
+@keyframes banner{from{transform:translateY(-50%) scaleY(0);opacity:0}to{transform:translateY(-50%) scaleY(1);opacity:1}}
+.speed{background:transparent;border:1px solid var(--foam);padding:4px 14px;border-radius:4px}
+.modal{position:fixed;inset:0;background:rgba(2,8,14,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;animation:fade .25s}
+.modal[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--panel);max-width:520px;width:100%;padding:22px;border:1px solid var(--lamp);border-radius:8px;animation:sheet .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes sheet{from{transform:translateY(24px) scale(.96);opacity:0}}
+.sheet h2{font-family:var(--display);font-size:26px;margin:0 0 6px;color:var(--lamp);text-wrap:balance}
+.sheet p{margin:0 0 14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:left;background:transparent;border:1px solid var(--rule);padding:10px 12px;border-radius:4px;transition:border-color .15s,background-color .15s,transform .15s}
+.opts button:hover{border-color:var(--lamp);background:rgba(243,179,90,.1);transform:translateX(4px)}
+.opts b{font-family:var(--display);font-size:17px;display:block;color:var(--foam)}
+.opts .rare{border-color:rgba(243,179,90,.7)}.opts .rare b{color:var(--lamp)}
+@media (max-width:420px){.z{grid-template-columns:70px 34px minmax(0,1fr) auto;gap:6px}.z .ic{font-size:24px}.z .m{padding-left:30px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>심연의 선원들</h1>
+    <span class="chip">밤 <b id="tRound">1</b>/18</span>
+    <span class="chip">선체 <b class="hull" id="tLives">▮▮▮</b></span>
+    <span class="chip">남은 던지기 <b id="tCasts">4</b></span>
+  </header>
+  <nav class="route" aria-label="항로"><div class="segs" id="segs"></div><p class="rule" id="rule"></p></nav>
+  <main>
+    <section id="stage" aria-live="polite"></section>
+    <aside class="side">
+      <div class="note msg" id="msg"></div>
+      <div class="note"><h3><span>오늘 밤 습격해 올 적<span id="foeTag"></span></span></h3><div class="cards" id="foes"></div></div>
+      <div class="note"><h3><span>내 선원 <span id="sqCount"></span></span><small id="bonus"></small></h3><div class="cards" id="squad"></div></div>
+      <button class="go" id="go" type="button">밤을 맞는다</button>
+    </aside>
+  </main>
+</div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<script src="shared.js"></script>
+<script src="data.js"></script>
+<script>
+const $ = s => document.querySelector(s), R = Math.random, wait = ms => new Promise(r => setTimeout(r, ms));
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, REWARDS } = AB;
+const KEY = 'abyss-run-v2';
+const INTRO = '낚싯줄을 던지고, 얼마나 깊이 내릴지 정하세요. <b>깊을수록 강한 생물</b>이 잡히지만 줄이 끊어지면 빈손입니다. 같은 생물 3마리는 ★로 합쳐집니다.';
+let S, speed = 1, busy = false, freshKey = null, shownPhase = '';
+
+function newGame() { S = AB.fresh(); S.msg = INTRO; }
+function newDay() { S.casts = AB.casts(S); S.depth = 0; S.first = true; S.phase = 'fish'; }
+const N = () => AB.night(S.round);
+const myRoster = () => Core.roster(S.squad, DEFS, ORDER, S.g);
+const safe = () => S.first && S.up.sonar > 0;
+const rk = d => AB.risk(d, S, safe());
+const fm = m => m.toLocaleString('ko-KR') + 'm';
+
+function mountSea() {
+  const rows = DEPTHS.slice(1).map((z, i) => {
+    const d = i + 1, c = DEFS[z.k];
+    return '<li class="z z' + d + '"><span class="m">' + fm(z.m) + '</span><span class="ic">' + c.icon + '</span>' +
+      '<span><span class="nm">' + c.name + '</span><span class="ds">공 ' + c.atk + ' · 체 ' + c.hp + ' · ' + c.role + '</span></span><span class="risk"></span></li>';
+  }).join('');
+  let bubs = '';
+  for (let i = 0; i < 9; i++) bubs += '<span class="bub" style="left:' + (8 + R() * 86) + '%;animation-duration:' + (5 + R() * 6).toFixed(1) + 's;animation-delay:-' + (R() * 8).toFixed(1) + 's;width:' + (4 + R() * 5 | 0) + 'px;height:' + (4 + R() * 5 | 0) + 'px"></span>';
+  $('#stage').innerHTML = '<div class="sea"><div class="sky"><span id="skyNote"></span>' +
+    '<svg class="boat" viewBox="0 0 64 40" aria-hidden="true"><path d="M22 18 L8 39" stroke="#e6efe8" stroke-width="1.5" fill="none"/><path d="M14 24 H60 L52 36 H22Z" fill="#3b2a1e" stroke="#e6efe8" stroke-width="1"/><path d="M38 24 V4 L54 20 H38" fill="#e6efe8" opacity=".85"/><circle cx="26" cy="19" r="7" fill="#f3b35a" opacity=".25"/><circle cx="26" cy="19" r="3" fill="#f3b35a"/></svg>' +
+    '<div class="wave"></div></div><ul class="zones" style="--d:0">' + rows + bubs + '<span class="line"></span></ul><div class="ctrl" id="ctrl"></div></div>';
+  updateSea();
+}
+function updateSea() {
+  const zs = $('.zones'); if (!zs) return;
+  zs.setAttribute('style', '--d:' + S.depth);
+  zs.querySelectorAll('.z').forEach((li, i) => {
+    const d = i + 1, r = rk(d);
+    li.classList.toggle('cur', S.depth === d); li.classList.toggle('passed', S.depth > d);
+    li.querySelector('.risk').innerHTML = d === 1 ? '<b class="safe">안전</b>' : '끊어질 확률<b' + (r === 0 ? ' class="safe"' : '') + '>' + r + '%</b>';
+  });
+  $('#skyNote').textContent = safe() ? '음파 탐지기 작동: 이번 던지기는 끊어지지 않습니다' : '내려갈 때마다 줄이 끊어질 수 있습니다';
+  const can = S.phase === 'fish' && !busy;
+  let ctrl;
+  if (S.depth === 0) ctrl = '<button type="button" class="cast" data-act="cast"' + (can && S.casts > 0 ? '' : ' disabled') + '><b>낚싯줄 던지기</b>' +
+    (S.casts > 0 ? '10m 얕은 바다부터 시작합니다' : '오늘 던지기를 다 썼습니다') + '</button>';
+  else {
+    const nx = S.depth < 6 ? DEPTHS[S.depth + 1] : null, cur = DEFS[DEPTHS[S.depth].k], dis = can ? '' : ' disabled';
+    ctrl = (nx ? '<button type="button" class="deep" data-act="deeper"' + dis + '><b>더 깊이 내리기</b>' + fm(nx.m) + ' ' + DEFS[nx.k].name + ' · 끊어질 확률 ' + rk(S.depth + 1) + '%</button>' : '') +
+      '<button type="button" class="reel" data-act="reel"' + dis + '><b>끌어올리기</b>' + cur.icon + ' ' + cur.name + '을(를) 선원으로</button>';
+  }
+  $('#ctrl').innerHTML = ctrl;
+}
+function routeHTML() {
+  const at = S.phase === 'won' ? TOTAL + 1 : S.round, csi = Math.min(2, Math.floor((at - 1) / 6));
+  return SEAS.map((sea, si) => '<div class="seg' + (si === csi ? ' cur' : si < csi ? ' done' : '') + '"><span class="sn">' + (si + 1) + '해역 · ' + sea.name + '</span><ol>' +
+    TYPE.map((t, i) => { const n = si * 6 + i + 1; return '<li class="' + t + ' ' + (n < at ? 'done' : n === at ? 'now' : 'todo') + '" title="밤 ' + n + '">' + (t === 'b' ? '보스' : t === 'e' ? '정예' : n) + '</li>'; }).join('') + '</ol></div>').join('');
+}
+function render() {
+  const nt = N();
+  $('#tRound').textContent = S.round;
+  $('#tLives').textContent = '▮'.repeat(Math.max(0, S.lives)) || '0';
+  $('#tCasts').textContent = S.casts;
+  $('#segs').innerHTML = routeHTML();
+  $('#rule').innerHTML = '<b>' + nt.sea.name + '</b>의 규칙: ' + nt.sea.rule;
+  $('#msg').innerHTML = S.msg;
+  if (S.phase !== 'battle') { if ($('.sea')) updateSea(); else mountSea(); }
+  $('#foeTag').innerHTML = nt.type === 'e' ? '<span class="tag e">정예 · 희귀 보상</span>' : nt.type === 'b' ? '<span class="tag b">보스 · 희귀 보상</span>' : '';
+  $('#foes').innerHTML = nt.foes.map(Core.card).join('');
+  const sq = myRoster();
+  $('#sqCount').textContent = S.squad.length + '/' + AB.cap(S);
+  $('#bonus').textContent = (S.g.atk || S.g.hp) ? '전체 보너스 공+' + S.g.atk + ' 체+' + S.g.hp : '';
+  $('#squad').innerHTML = sq.length ? sq.map(Core.card).join('') : '<p class="empty">아직 선원이 없습니다. 바다에서 건져 올리세요.</p>';
+  if (freshKey) { const c = $('#squad .u[data-k="' + freshKey[0] + '"][data-lvl="' + freshKey[1] + '"]'); if (c) c.classList.add('fresh'); freshKey = null; }
+  const go = $('#go'), idle = S.phase === 'fish' && S.depth === 0 && !busy;
+  go.disabled = !idle || !S.squad.length && S.casts > 0;
+  go.classList.toggle('ready', idle && S.casts <= 0);
+  go.textContent = S.phase === 'battle' ? '전투 중…' : '밤을 맞는다';
+  renderModal();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+function renderModal() {
+  const m = $('#modal'), sh = $('#sheet'), opt = (act, t, d) => '<div class="opts"><button type="button" data-act="' + act + '"><b>' + t + '</b>' + d + '</button></div>';
+  let h;
+  if (S.phase === 'reward') {
+    const t = N().type;
+    h = '<h2>' + (t === 'b' ? N().foes[0].name + '을(를) 물리쳤습니다' : t === 'e' ? '정예 습격을 막아 냈습니다' : '밤 ' + S.round + '을 넘겼습니다') + '</h2><p>난파선에서 쓸 만한 물건을 건졌습니다. 하나를 고르세요.</p><div class="opts">' +
+      S.rewards.map((id, i) => { const r = REWARDS.find(x => x.id === id); return '<button type="button" data-rw="' + i + '"' + (r.rare ? ' class="rare"' : '') + '><b>' + r.t + (r.rare ? ' <span class="tag e">희귀</span>' : '') + '</b>' + r.d + '</button>'; }).join('') + '</div>';
+  } else if (S.phase === 'sea') {
+    const n = N();
+    h = '<h2>' + (n.si + 1) + '해역 · ' + n.sea.name + '</h2><p>새 바다에 들어섰습니다. 항구에서 선체를 1 수리했습니다.<br><b>이 해역의 규칙:</b> ' + n.sea.rule + '</p>' + opt('sail', '닻을 올린다', '밤 ' + S.round + '부터 이어집니다');
+  } else if (S.phase === 'lost') h = '<h2>갑판이 뚫렸습니다</h2><p>선체가 1 줄었습니다. 선원은 그대로이고, 하루 더 낚시한 뒤 같은 밤에 다시 맞섭니다.</p>' + opt('retry', '다시 낚시하기', '밤 ' + S.round + ' 다시 도전');
+  else if (S.phase === 'over') h = '<h2>배가 가라앉았습니다</h2><p>' + (N().si + 1) + '해역 ' + N().sea.name + ', 밤 ' + S.round + '에서 끝났습니다.</p>' + opt('new', '새 배로 출항', '밤 1로 돌아갑니다');
+  else if (S.phase === 'won') h = '<h2>열여덟 밤을 버텨 냈습니다</h2><p>리바이어던이 심연으로 돌아갔습니다. 남은 선체 ' + S.lives + '.</p>' + opt('new', '다시 출항', '밤 1부터 새로 시작');
+  else { m.hidden = true; shownPhase = ''; return; }
+  if (shownPhase !== S.phase + S.round) { sh.innerHTML = h; shownPhase = S.phase + S.round; m.hidden = false; }
+}
+function endCast() { S.depth = 0; S.casts--; S.first = false; if (S.casts <= 0) S.msg += ' 던지기를 다 썼습니다. <b>밤을 맞는다</b>를 누르세요.'; }
+function bite(d) { if (still) return; const ic = document.querySelectorAll('.z .ic')[d - 1]; if (ic) ic.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-18deg) scale(1.25)' }, { transform: 'rotate(14deg) scale(1.25)' }, { transform: 'rotate(-8deg)' }, { transform: 'none' }], { duration: 520 }); }
+function shake(el) { if (!still && el) el.animate([{ transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 380 }); }
+function fly(d, icon) {
+  if (still) return Promise.resolve();
+  const z = $('.zones'), el = document.createElement('span'), y = d * 64 - 32;
+  el.className = 'fly'; el.textContent = icon; z.appendChild(el); z.setAttribute('style', '--d:0');
+  return el.animate([{ transform: 'translate(100px,' + y + 'px)' }, { transform: 'translate(30px,' + y * .45 + 'px) scale(1.3) rotate(-25deg)', offset: .6 }, { transform: 'translate(22px,-6px) scale(.5) rotate(15deg)', opacity: .1 }],
+    { duration: 380 + d * 60, easing: 'ease-in' }).finished.then(() => el.remove());
+}
+function toast(t) { const z = $('.zones'); if (!z) return; const el = document.createElement('span'); el.className = 'toast'; el.textContent = t; z.appendChild(el); setTimeout(() => el.remove(), 1150); }
+
+async function act(a) {
+  if (busy || S.phase !== 'fish') return;
+  if (a === 'cast' && S.depth === 0 && S.casts > 0) { S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); bite(1); }
+  else if (a === 'deeper' && S.depth > 0 && S.depth < 6) {
+    const nd = S.depth + 1;
+    busy = true;
+    if (R() * 100 < rk(nd)) {
+      S.msg = '<b>줄이 끊어졌습니다!</b> ' + fm(DEPTHS[nd].m) + '로 내리다 빈손이 됐습니다.';
+      updateSea(); $('.line').classList.add('snap'); shake($('.sea')); toast('뚝!');
+      await wait(still ? 0 : 560);
+      $('.line').classList.remove('snap'); endCast();
+    } else {
+      S.depth = nd; S.msg = fm(DEPTHS[nd].m) + '. <b>' + DEFS[DEPTHS[nd].k].name + '</b>이(가) 미끼를 물었습니다.';
+      render(); bite(nd); await wait(still ? 0 : 400);
+    }
+    busy = false; render();
+  } else if (a === 'reel' && S.depth > 0) {
+    busy = true; updateSea();
+    const k = DEPTHS[S.depth].k, d = DEFS[k];
+    await fly(S.depth, d.icon);
+    const big = R() * 100 < AB.big(S), twin = R() * 100 < AB.net(S);
+    let res = AB.addCatch(S, k, big ? 2 : 1, Core);
+    if (twin) res = AB.addCatch(S, k, 1, Core);
+    S.msg = (big ? '<b>대물입니다!</b> ★ ' : '') + '<b>' + d.icon + ' ' + d.name + '</b>' + (twin ? ' 두 마리' : '') + '이(가) 선원이 됐습니다. ' + d.role + '.' +
+      (res.merges ? ' 같은 생물 3마리가 합쳐져 <b>' + '★'.repeat(res.unit.lvl - 1) + '</b> 등급이 됐습니다.' : '') +
+      (res.swapped ? ' 자리가 없어 가장 약한 <b>' + DEFS[res.swapped.k].name + '</b>을(를) 식량으로 썼습니다(전체 체력 +3).' : res.overflow ? ' 자리가 없고 더 약해서 식량으로 썼습니다(전체 체력 +3).' : '');
+    if (res.unit) freshKey = [res.unit.k, res.unit.lvl];
+    endCast(); busy = false; render();
+    if (res.merges) toast('★ 합체!'); else if (big) toast('대물!');
+  }
+}
+function battle() {
+  if (busy || S.phase !== 'fish' || S.depth !== 0) return;
+  const nt = N();
+  S.phase = 'battle'; S.msg = nt.type === 'b' ? '<b>' + nt.foes[0].name + '</b>이(가) 모습을 드러냅니다.' : '어둠 속에서 무언가 배에 오릅니다.'; render();
+  $('#stage').innerHTML = '<div id="bfwrap"></div><p style="text-align:center;margin:12px 0 0"><button type="button" class="speed" id="spd">' + (speed > 1 ? '보통 속도로' : '빠르게 보기') + '</button></p>';
+  $('#spd').onclick = e => { speed = speed > 1 ? 1 : 4; e.target.textContent = speed > 1 ? '보통 속도로' : '빠르게 보기'; };
+  Core.run($('#bfwrap'), myRoster(), nt.foes, { speed: () => speed, vs: '갑판 위 전투', win: '새벽이 밝았습니다', lose: '갑판이 뚫렸습니다' }).then(res => {
+    if (res === 'win') {
+      if (S.round >= TOTAL) S.phase = 'won';
+      else { S.rewards = AB.pickRewards(S, nt.type, R); S.phase = 'reward'; }
+      S.msg = '날이 밝았습니다.';
+    } else { S.lives--; S.phase = S.lives > 0 ? 'lost' : 'over'; S.msg = '졌습니다.'; }
+    render();
+  });
+}
+function choose(i) {
+  const boss = N().type === 'b';
+  AB.applyReward(S, S.rewards[i]); S.round++;
+  if (boss) { S.lives++; S.phase = 'sea'; S.casts = AB.casts(S); S.msg = '새 해역에 들어섰습니다.'; }
+  else { newDay(); S.msg = '밤 ' + S.round + '을 앞둔 낮입니다. 습격해 올 적을 보고 어디까지 내릴지 정하세요.'; }
+  render();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const a = t.dataset.act;
+  if (t.id === 'go') battle();
+  else if (t.dataset.rw) choose(+t.dataset.rw);
+  else if (a === 'retry') { newDay(); S.msg = '하루를 더 벌었습니다. 밤 ' + S.round + ' 다시 도전!'; render(); }
+  else if (a === 'sail') { newDay(); S.msg = '<b>' + N().sea.name + '</b>. ' + N().sea.rule + '.'; render(); }
+  else if (a === 'new') { newGame(); render(); }
+  else if (a) act(a);
+});
+function start(data) {
+  let d = data && data.round ? data : null;
+  if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (d && d.round && d.up && 'cap' in d.up && Array.isArray(d.squad)) S = d; else newGame();
+  if (S.phase === 'battle') S.phase = 'fish';
+  render();
+}
+window.claude?.hot?.snapshot(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
