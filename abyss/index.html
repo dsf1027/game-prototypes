@@ -62,36 +62,81 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 .rule{margin:0;font-size:13px;opacity:.85}.rule b{color:var(--lamp);font-weight:600}
 main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
-/* 수심 단면 */
+/* 바닷속 장면: 하늘과 배, 수심 6칸, 낚싯줄 */
 .sea{border:1px solid var(--rule);border-radius:6px;overflow:hidden;position:relative}
-.sky{background:linear-gradient(#162a47,#2c5f7c);height:58px;position:relative;padding:8px 12px 0 92px;font-size:12.5px;text-align:right}
-.boat{position:absolute;left:14px;bottom:5px;width:64px;height:40px;animation:bob 3.2s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(2px) rotate(-1.5deg)}}
-.wave{position:absolute;left:0;right:0;bottom:-1px;height:9px;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='9'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V9 H0Z' fill='%231f7d8c'/%3E%3C/svg%3E") repeat-x;animation:drift 3.5s linear infinite}
+.scene{position:relative;--lx:30%;--d:0;overflow:hidden}
+.sky{height:90px;position:relative;background:linear-gradient(#5fa8d6,#bfe3ee);overflow:hidden}
+.s1 .sky{background:linear-gradient(#2c3a4c,#6b7f8e)}
+.s2 .sky{background:radial-gradient(1px 1px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 62% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 84% 44%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 44% 52%,#fff 50%,transparent 51%),linear-gradient(#0b1030,#3a2f5c)}
+#skyNote{position:absolute;right:10px;top:6px;font-size:12px;max-width:62%;text-align:right;color:#06202e;background:rgba(255,255,255,.55);padding:2px 8px;border-radius:10px;z-index:2}
+.s1 #skyNote,.s2 #skyNote{color:var(--foam);background:rgba(3,13,24,.55)}
+.sun{position:absolute;right:16%;top:34px;width:34px;height:34px;border-radius:50%;background:#fff3c4;box-shadow:0 0 30px 10px rgba(255,240,180,.7)}
+.s1 .sun{display:none}.s2 .sun{background:#e9ecf5;box-shadow:0 0 22px 6px rgba(220,225,255,.45);width:26px;height:26px}
+.cloud{position:absolute;top:22px;left:-90px;width:80px;height:22px;border-radius:20px;background:rgba(255,255,255,.85);box-shadow:26px -10px 0 2px rgba(255,255,255,.85),52px 2px 0 -2px rgba(255,255,255,.85);animation:drift2 46s linear infinite}
+.cloud.c2{top:44px;transform:scale(.7);animation-duration:70s;animation-delay:-30s;opacity:.7}
+.s1 .cloud{background:#4a5665;box-shadow:26px -10px 0 2px #4a5665,52px 2px 0 -2px #4a5665;animation-duration:20s}
+.s2 .cloud{opacity:.12}
+@keyframes drift2{to{left:105%}}
+.rain{position:absolute;inset:0;display:none;background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(220,235,245,.35) 9px 10px);background-size:60px 60px;animation:rain .35s linear infinite}
+.s1 .rain{display:block}
+@keyframes rain{to{background-position:-18px 60px}}
+.boat{position:absolute;left:calc(var(--lx) - 93px);top:40px;width:96px;height:56px;animation:bob 3.2s ease-in-out infinite;transform-origin:60% 90%;z-index:2}
+.s1 .boat{animation-duration:1.5s}
+@keyframes bob{50%{transform:translateY(2px) rotate(-1.6deg)}}
+.wave{position:absolute;left:0;right:0;bottom:-1px;height:9px;z-index:3;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='9'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V9 H0Z' fill='%231f8796'/%3E%3C/svg%3E") repeat-x;animation:drift 3.5s linear infinite}
+.s1 .wave{animation-duration:1.2s}
 @keyframes drift{to{background-position-x:-40px}}
-.zones{list-style:none;margin:0;padding:0;position:relative;overflow:hidden}
-.z{display:grid;grid-template-columns:76px 46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:0 12px 0 0;height:64px;border-bottom:1px solid rgba(255,255,255,.07);transition:opacity .3s,background-color .3s}
-.z1{background:#1f7d8c}.z2{background:#196a7c}.z3{background:#135468}.z4{background:#0d3f55}.z5{background:#082a40}.z6{background:#041828}
-.z .m{font-variant-numeric:tabular-nums;font-size:12px;text-align:right;opacity:.8;padding-left:34px}
-.z .ic{font-size:30px;line-height:1;text-align:center;display:block}
-.z .nm{font-family:var(--display);font-weight:700;font-size:16px}
-.z .ds{font-size:12px;opacity:.8;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.z .risk{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;line-height:1.3}
-.z .risk b{display:block;font-size:17px;color:var(--danger)}
-.z .risk b.safe{color:var(--ok)}
-.z.cur{box-shadow:inset 0 0 0 2px var(--lamp);background-image:linear-gradient(90deg,rgba(243,179,90,.24),transparent 70%)}
-.z.passed{opacity:.6}
-.line{position:absolute;left:22px;top:0;width:2px;background:var(--foam);height:max(0px,calc(var(--d) * 64px - 32px));transition:height .4s cubic-bezier(.3,.7,.3,1);z-index:2;pointer-events:none}
-.line::after{content:"";position:absolute;left:-6px;bottom:-11px;width:13px;height:13px;border:2px solid var(--lamp);border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(45deg)}
-.zones[style*="--d:0"] .line{opacity:0}
-.line.snap{background:var(--danger);animation:snap .5s forwards}
-@keyframes snap{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px);opacity:1}100%{transform:translateY(40px);opacity:0}}
-.bub{position:absolute;bottom:-12px;width:6px;height:6px;border:1px solid rgba(230,239,232,.55);border-radius:50%;animation:rise linear infinite;pointer-events:none;z-index:1}
-@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:.7}100%{transform:translate(10px,-400px);opacity:0}}
-.fly{position:absolute;left:-15px;top:-15px;font-size:30px;line-height:1;z-index:3;pointer-events:none}
-.toast{position:absolute;left:50%;top:38%;font-family:var(--display);font-weight:700;font-size:32px;color:var(--lamp);z-index:4;pointer-events:none;
-  text-shadow:0 0 18px rgba(243,179,90,.8);animation:toast 1.1s ease-out forwards;white-space:nowrap}
+.zones{list-style:none;margin:0;padding:0;position:relative;overflow:hidden;background:linear-gradient(#1f8796 0%,#176c80 17%,#10536a 34%,#0a3c54 51%,#06283d 68%,#031727 85%,#020d18 100%)}
+.band{height:70px;position:relative;border-bottom:1px dashed rgba(255,255,255,.07);transition:background-color .3s}
+.band .m{position:absolute;left:6px;top:4px;font-size:11px;font-variant-numeric:tabular-nums;opacity:.75;z-index:2}
+.band.cur{background:linear-gradient(90deg,rgba(243,179,90,.2),transparent 75%);box-shadow:inset 3px 0 0 var(--lamp)}
+.fish{position:absolute;top:50%;margin-top:-.6em;line-height:1.2;left:8%;animation:swim linear infinite;z-index:1;will-change:left,transform;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.fish.mate{font-size:.6em;opacity:.5;top:30%;animation-name:swim2}
+.b1 .fish{font-size:26px}.b2 .fish{font-size:29px}.b3 .fish{font-size:31px}.b4 .fish{font-size:34px}.b5 .fish{font-size:38px}.b6 .fish{font-size:42px}
+.b1 .fish.mate{font-size:17px}.b2 .fish.mate{font-size:18px}.b3 .fish.mate{font-size:19px}.b4 .fish.mate{font-size:20px}.b5 .fish.mate{font-size:22px}.b6 .fish.mate{font-size:24px}
+@keyframes swim{0%{left:8%;transform:scaleX(-1) translateY(0)}24%{transform:scaleX(-1) translateY(-6px)}47%{left:44%;transform:scaleX(-1) translateY(3px)}50%{left:44%;transform:scaleX(1) translateY(3px)}75%{transform:scaleX(1) translateY(6px)}97%{left:8%;transform:scaleX(1) translateY(0)}100%{left:8%;transform:scaleX(-1) translateY(0)}}
+@keyframes swim2{0%{left:46%;transform:scaleX(1)}47%{left:12%;transform:scaleX(1) translateY(5px)}50%{left:12%;transform:scaleX(-1) translateY(5px)}97%{left:46%;transform:scaleX(-1)}100%{left:46%;transform:scaleX(1)}}
+.fish.hooked{left:calc(var(--lx) - .1em);animation:tug .42s ease-in-out infinite;z-index:3}
+@keyframes tug{0%,100%{transform:translate(2px,2px) rotate(-14deg)}50%{transform:translate(-3px,6px) rotate(12deg)}}
+.fish.flee{animation:flee .7s ease-in forwards}
+@keyframes flee{to{left:-20%;transform:scaleX(1) translateY(14px)}}
+.plate{position:absolute;right:8px;top:7px;bottom:7px;width:43%;padding:5px 9px;border-radius:4px;background:rgba(3,13,24,.42);border-left:2px solid rgba(230,239,232,.35);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:8px;z-index:2;transition:opacity .3s,background-color .3s}
+.plate .nm{font-family:var(--display);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .ds{font-size:11.5px;opacity:.85;grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .rl{display:none}
+.plate .risk{grid-column:2;grid-row:1/3;align-self:center;text-align:right;font-size:10.5px;line-height:1.2;font-variant-numeric:tabular-nums}
+.plate .risk b{display:block;font-size:17px;color:var(--danger)}
+.plate .risk b.safe{color:var(--ok)}
+.band.cur .plate{background:rgba(3,13,24,.72);border-left-color:var(--lamp)}
+.band.passed .plate{opacity:.5}
+.ray{position:absolute;top:-20px;width:60px;height:260px;background:linear-gradient(rgba(255,255,255,.16),transparent);transform:skewX(-18deg);transform-origin:top;animation:sway 7s ease-in-out infinite alternate;pointer-events:none}
+.s1 .ray,.s2 .ray{opacity:.35}
+@keyframes sway{to{transform:skewX(-10deg) translateX(14px)}}
+.floor{position:absolute;left:0;right:0;bottom:0;height:16px;pointer-events:none;background:radial-gradient(40px 14px at 12% 100%,#01060c 70%,transparent 72%),radial-gradient(70px 18px at 38% 100%,#01060c 70%,transparent 72%),radial-gradient(50px 12px at 70% 100%,#01060c 70%,transparent 72%),radial-gradient(60px 16px at 92% 100%,#01060c 70%,transparent 72%)}
+.line{position:absolute;left:var(--lx);top:45px;width:1.5px;background:rgba(240,246,242,.9);height:calc(10px + var(--d) * 70px);transform-origin:top;z-index:4;pointer-events:none;
+  transition:height .5s cubic-bezier(.3,.7,.3,1);animation:linesway 2.6s ease-in-out infinite alternate}
+@keyframes linesway{from{transform:rotate(-.5deg)}to{transform:rotate(.5deg)}}
+.line::before{content:"";position:absolute;left:-3px;top:42px;width:7px;height:9px;border-radius:50% 50% 45% 45%;background:linear-gradient(#ff5d4d 50%,#fff 50%);opacity:0;transition:opacity .2s}
+.scene:not(.idle) .line::before{opacity:1}
+.line::after{content:"";position:absolute;left:-6px;bottom:-11px;width:13px;height:13px;border:2px solid #d9dde0;border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(45deg)}
+.scene.idle .line{height:0;opacity:0;transition:height var(--rt,.45s) ease-in,opacity .1s var(--rt,.45s)}
+.line.taut{animation:taut .12s linear infinite}
+@keyframes taut{50%{transform:translateX(1px)}}
+.linebit{position:absolute;left:var(--lx);width:1.5px;height:34px;background:var(--danger);z-index:4;pointer-events:none;animation:fall .6s ease-in forwards}
+.linebit::after{content:"";position:absolute;left:-6px;bottom:-11px;width:13px;height:13px;border:2px solid #d9dde0;border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(45deg)}
+@keyframes fall{to{transform:translate(8px,90px) rotate(25deg);opacity:0}}
+.splash{position:absolute;left:var(--lx);top:86px;width:10px;height:6px;margin-left:-5px;border:2px solid rgba(255,255,255,.9);border-radius:50%;z-index:5;pointer-events:none;animation:splash .55s ease-out forwards}
+.splash::before,.splash::after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:#fff;animation:drop .5s ease-out forwards}
+.splash::before{left:-4px;--dx:-14px}.splash::after{right:-4px;--dx:14px}
+@keyframes splash{to{transform:scale(4.5,2.4);opacity:0}}
+@keyframes drop{to{transform:translate(var(--dx),-22px);opacity:0}}
+.catch{position:absolute;left:var(--lx);top:0;line-height:1;margin-left:-.5em;z-index:5;pointer-events:none}
+.bub{position:absolute;bottom:-12px;width:6px;height:6px;border:1px solid rgba(230,239,232,.5);border-radius:50%;animation:rise linear infinite;pointer-events:none;z-index:1}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:.6}100%{transform:translate(10px,-430px);opacity:0}}
+.toast{position:absolute;left:50%;top:38%;font-family:var(--display);font-weight:700;font-size:32px;color:var(--lamp);z-index:6;pointer-events:none;
+  text-shadow:0 0 18px rgba(243,179,90,.8),0 2px 0 #031018;animation:toast 1.1s ease-out forwards;white-space:nowrap}
 @keyframes toast{0%{transform:translate(-50%,10px) scale(.6);opacity:0}25%{transform:translate(-50%,0) scale(1.1);opacity:1}100%{transform:translate(-50%,-40px) scale(1);opacity:0}}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--panel)}
 .ctrl button{flex:1 1 180px;border:1px solid var(--foam);background:transparent;border-radius:4px;padding:10px 12px;text-align:left;line-height:1.3;transition:background-color .15s,transform .1s}
@@ -168,7 +213,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .opts button:hover{border-color:var(--lamp);background:rgba(243,179,90,.1);transform:translateX(4px)}
 .opts b{font-family:var(--display);font-size:17px;display:block;color:var(--foam)}
 .opts .rare{border-color:rgba(243,179,90,.7)}.opts .rare b{color:var(--lamp)}
-@media (max-width:420px){.z{grid-template-columns:70px 34px minmax(0,1fr) auto;gap:6px}.z .ic{font-size:24px}.z .m{padding-left:30px}}
+@media (max-width:420px){.plate{width:47%;padding:4px 7px}.plate .nm{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -220,26 +265,35 @@ const rk = d => AB.risk(d, S, safe());
 const fm = m => m.toLocaleString('ko-KR') + 'm';
 
 function mountSea() {
-  const rows = DEPTHS.slice(1).map((z, i) => {
+  const bands = DEPTHS.slice(1).map((z, i) => {
     const d = i + 1, c = DEFS[S.today[d]];
-    return '<li class="z z' + d + '"><span class="m">' + fm(z.m) + '</span><span class="ic">' + c.icon + '</span>' +
-      '<span><span class="nm">' + c.name + '</span><span class="ds">' + (c.kind === 'heal' ? '치유 ' : '공 ') + c.atk + ' · 체 ' + c.hp + ' · ' + c.role + '</span></span><span class="risk"></span></li>';
+    return '<li class="band b' + d + '" data-d="' + d + '"><span class="m">' + fm(z.m) + '</span>' +
+      '<span class="fish main" style="animation-duration:' + (9 + d * 1.6 + R() * 3).toFixed(1) + 's;animation-delay:-' + (R() * 12).toFixed(1) + 's">' + c.icon + '</span>' +
+      '<span class="fish mate" style="animation-duration:' + (14 + R() * 6).toFixed(1) + 's;animation-delay:-' + (R() * 14).toFixed(1) + 's">' + c.icon + '</span>' +
+      '<div class="plate"><span class="nm">' + c.name + '</span><span class="risk"></span><span class="ds">' + (c.kind === 'heal' ? '치유 ' : '공 ') + c.atk + ' · 체 ' + c.hp + ' · ' + c.role + '</span></div></li>';
   }).join('');
-  let bubs = '';
-  for (let i = 0; i < 9; i++) bubs += '<span class="bub" style="left:' + (8 + R() * 86) + '%;animation-duration:' + (5 + R() * 6).toFixed(1) + 's;animation-delay:-' + (R() * 8).toFixed(1) + 's;width:' + (4 + R() * 5 | 0) + 'px;height:' + (4 + R() * 5 | 0) + 'px"></span>';
-  $('#stage').innerHTML = '<div class="sea"><div class="sky"><span id="skyNote"></span>' +
-    '<svg class="boat" viewBox="0 0 64 40" aria-hidden="true"><path d="M22 18 L8 39" stroke="#e6efe8" stroke-width="1.5" fill="none"/><path d="M14 24 H60 L52 36 H22Z" fill="#3b2a1e" stroke="#e6efe8" stroke-width="1"/><path d="M38 24 V4 L54 20 H38" fill="#e6efe8" opacity=".85"/><circle cx="26" cy="19" r="7" fill="#f3b35a" opacity=".25"/><circle cx="26" cy="19" r="3" fill="#f3b35a"/></svg>' +
-    '<div class="wave"></div></div><ul class="zones" style="--d:0">' + rows + bubs + '<span class="line"></span></ul><div class="ctrl" id="ctrl"></div></div>';
+  let extra = '<i class="ray" style="left:12%"></i><i class="ray" style="left:38%;animation-delay:-3s;width:40px"></i><i class="ray" style="left:66%;animation-delay:-5s"></i><i class="floor"></i>';
+  for (let i = 0; i < 9; i++) extra += '<span class="bub" style="left:' + (6 + R() * 50) + '%;animation-duration:' + (5 + R() * 6).toFixed(1) + 's;animation-delay:-' + (R() * 8).toFixed(1) + 's;width:' + (4 + R() * 5 | 0) + 'px;height:' + (4 + R() * 5 | 0) + 'px"></span>';
+  const boat = '<svg class="boat" viewBox="0 0 120 70" aria-hidden="true">' +
+    '<path d="M58 34 L116 6" stroke="#3a2a1c" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="50" cy="20" r="6" fill="#f2c9a0"/><path d="M43 18 Q50 8 58 17 L57 20 L43 20Z" fill="#c0392b"/>' +
+    '<path d="M42 48 L44 30 Q50 24 56 30 L60 36 L56 40 L56 48Z" fill="#e0a43a"/>' +
+    '<path d="M6 46 H106 L94 66 H22Z" fill="#6b3f22" stroke="#2a180c" stroke-width="1.5"/><path d="M10 50 H102" stroke="#e9d8b4" stroke-width="2"/>' +
+    '<path d="M70 46 V30 H88 V46" fill="#8a5a34" stroke="#2a180c" stroke-width="1.2"/><circle cx="79" cy="38" r="3.5" fill="#f3b35a"/><circle cx="79" cy="38" r="8" fill="#f3b35a" opacity=".25"/></svg>';
+  $('#stage').innerHTML = '<div class="sea"><div class="scene idle s' + N().si + '"><div class="sky"><i class="sun"></i><i class="cloud"></i><i class="cloud c2"></i><i class="rain"></i><span id="skyNote"></span>' + boat + '<div class="wave"></div></div>' +
+    '<ul class="zones">' + bands + extra + '</ul><span class="line"></span></div><div class="ctrl" id="ctrl"></div></div>';
   updateSea();
 }
 function updateSea() {
-  const zs = $('.zones'); if (!zs) return;
-  zs.setAttribute('style', '--d:' + S.depth);
-  zs.querySelectorAll('.z').forEach((li, i) => {
+  const sc = $('.scene'); if (!sc) return;
+  sc.style.setProperty('--d', S.depth); sc.classList.toggle('idle', S.depth === 0);
+  sc.querySelectorAll('.band').forEach((li, i) => {
     const d = i + 1, r = rk(d);
     li.classList.toggle('cur', S.depth === d); li.classList.toggle('passed', S.depth > d);
+    li.querySelector('.fish.main').classList.toggle('hooked', S.depth === d);
     li.querySelector('.risk').innerHTML = d === 1 ? '<b class="safe">안전</b>' : '끊어질 확률<b' + (r === 0 ? ' class="safe"' : '') + '>' + r + '%</b>';
   });
+  $('.line').classList.toggle('taut', S.depth > 0);
   $('#skyNote').textContent = safe() ? '음파 탐지기 작동: 이번 던지기는 끊어지지 않습니다' : '오늘 무는 생물입니다. 내려갈 때마다 줄이 끊어질 수 있습니다';
   const can = S.phase === 'fish' && !busy;
   let ctrl;
@@ -385,28 +439,45 @@ function endRun(won) {
   saveMeta();
 }
 function endCast() { S.depth = 0; S.casts--; S.first = false; if (S.casts <= 0) S.msg += ' 던지기를 다 썼습니다. <b>밤을 맞는다</b>를 누르세요.'; }
-function bite(d) { Sfx.play('bite'); if (still) return; const ic = document.querySelectorAll('.z .ic')[d - 1]; if (ic) ic.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-18deg) scale(1.25)' }, { transform: 'rotate(14deg) scale(1.25)' }, { transform: 'rotate(-8deg)' }, { transform: 'none' }], { duration: 520 }); }
+function bite(d) { Sfx.play('bite'); if (still) return; const ln = $('.line'); if (ln) ln.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(2.2deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1deg)' }, { transform: 'rotate(0)' }], { duration: 420 }); }
 function shake(el) { if (!still && el) el.animate([{ transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 380 }); }
+function splash() { const sc = $('.scene'); if (!sc || still) return; const el = document.createElement('i'); el.className = 'splash'; sc.appendChild(el); setTimeout(() => el.remove(), 600); }
+// 끌어올리기: 걸린 물고기가 버둥거리며 줄과 함께 수면으로 올라와 물을 튀기고 배로 들어간다
 function fly(d, icon) {
   if (still) return Promise.resolve();
-  const z = $('.zones'), el = document.createElement('span'), y = d * 64 - 32;
-  el.className = 'fly'; el.textContent = icon; z.appendChild(el); z.setAttribute('style', '--d:0');
-  return el.animate([{ transform: 'translate(100px,' + y + 'px)' }, { transform: 'translate(30px,' + y * .45 + 'px) scale(1.3) rotate(-25deg)', offset: .6 }, { transform: 'translate(22px,-6px) scale(.5) rotate(15deg)', opacity: .1 }],
-    { duration: 380 + d * 60, easing: 'ease-in' }).finished.then(() => el.remove());
+  const sc = $('.scene'), fish = sc.querySelector('.band[data-d="' + d + '"] .fish.main'), el = document.createElement('span');
+  const y0 = 90 + (d - .5) * 70 - 14, dur = 480 + d * 150, frames = [], n = 6 + d;
+  if (fish) fish.style.visibility = 'hidden';
+  el.className = 'catch'; el.textContent = icon; el.style.fontSize = (26 + d * 3) + 'px'; sc.appendChild(el);
+  for (let i = 0; i <= n; i++) frames.push({ transform: 'translateY(' + (y0 - (y0 - 78) * i / n) + 'px) rotate(' + (i % 2 ? 18 : -18) + 'deg)', offset: .8 * i / n });
+  frames.push({ transform: 'translate(-34px,34px) rotate(-70deg) scale(.55)', offset: .93 }, { transform: 'translate(-52px,56px) rotate(-90deg) scale(.4)', opacity: .2, offset: 1 });
+  sc.style.setProperty('--rt', (dur * .8) + 'ms'); sc.classList.add('idle'); sc.style.setProperty('--d', 0);
+  setTimeout(splash, dur * .78);
+  return el.animate(frames, { duration: dur, easing: 'linear' }).finished.then(() => { el.remove(); sc.style.removeProperty('--rt'); });
 }
-function toast(t) { const z = $('.zones'); if (!z) return; const el = document.createElement('span'); el.className = 'toast'; el.textContent = t; z.appendChild(el); setTimeout(() => el.remove(), 1150); }
+function toast(t) { const z = $('.scene'); if (!z) return; const el = document.createElement('span'); el.className = 'toast'; el.textContent = t; z.appendChild(el); setTimeout(() => el.remove(), 1150); }
 
 async function act(a) {
   if (busy || S.phase !== 'fish') return;
-  if (a === 'cast' && S.depth === 0 && S.casts > 0) { Sfx.play('cast'); S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); setTimeout(() => bite(1), 260); }
+  if (a === 'cast' && S.depth === 0 && S.casts > 0) { Sfx.play('cast'); S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); setTimeout(splash, 170); setTimeout(() => bite(1), 520); }
   else if (a === 'deeper' && S.depth > 0 && S.depth < 6) {
     const nd = S.depth + 1;
     busy = true;
     if (R() * 100 < rk(nd)) {
       S.msg = '<b>줄이 끊어졌습니다!</b> ' + fm(DEPTHS[nd].m) + '로 내리다 빈손이 됐습니다.';
-      updateSea(); $('.line').classList.add('snap'); shake($('.sea')); toast('뚝!'); Sfx.play('snap');
-      await wait(still ? 0 : 560);
-      $('.line').classList.remove('snap'); endCast();
+      updateSea();
+      if (!still) {
+        // 줄이 다음 수심으로 내려가다 팽팽해지고, 끊어진 아래쪽은 가라앉고 물고기는 달아난다
+        const sc = $('.scene'), flee = sc.querySelector('.band[data-d="' + nd + '"] .fish.main'), was = sc.querySelector('.band[data-d="' + S.depth + '"] .fish.main');
+        sc.style.setProperty('--d', S.depth + .55); await wait(300);
+        const bit = document.createElement('i'); bit.className = 'linebit'; bit.style.top = (45 + 10 + (S.depth + .55) * 70 - 34) + 'px'; sc.appendChild(bit); setTimeout(() => bit.remove(), 650);
+        sc.style.setProperty('--rt', '140ms'); sc.classList.add('idle'); sc.style.setProperty('--d', 0);
+        if (was) was.classList.remove('hooked');
+        if (flee) { flee.classList.add('flee'); setTimeout(() => flee.classList.remove('flee'), 1600); }
+        shake($('.sea')); toast('뚝!'); Sfx.play('snap');
+        await wait(520); sc.style.removeProperty('--rt');
+      } else Sfx.play('snap');
+      endCast();
     } else {
       S.depth = nd; S.msg = fm(DEPTHS[nd].m) + '. <b>' + DEFS[S.today[nd]].name + '</b>이(가) 미끼를 물었습니다.';
       Sfx.play('sink'); render(); await wait(still ? 0 : 300); bite(nd); await wait(still ? 0 : 120);
