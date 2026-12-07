@@ -87,7 +87,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .vig{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(120% 95% at 50% 45%,transparent 55%,rgba(0,0,0,.5))}
 .rig{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .rig .shd{filter:brightness(0) blur(1.2px)}
-#skyNote{position:absolute;left:8px;top:6px;font-size:11.5px;max-width:62%;color:#06202e;background:rgba(255,255,255,.55);padding:2px 8px;border-radius:10px;z-index:6}
+#skyNote{position:absolute;left:8px;top:58px;font-size:11px;max-width:70%;color:#06202e;background:rgba(255,255,255,.55);padding:2px 8px;border-radius:10px;z-index:6}
 .s1 #skyNote,.s2 #skyNote{color:var(--foam);background:rgba(3,13,24,.55)}
 .zones{list-style:none;margin:0;padding:0;position:relative;background:linear-gradient(#176c80 0,#10536a 20%,#0a3c54 40%,#06283d 60%,#031727 80%,#020d18)}
 .band{height:var(--rh);position:relative;display:grid;grid-template-columns:50px 34px minmax(0,1fr) auto;align-items:center;column-gap:6px;padding:0 10px 0 30px;border-bottom:1px dashed rgba(255,255,255,.07);transition:background-color .3s,opacity .3s}
@@ -124,6 +124,21 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .dial .ring{animation:pulse 1.2s ease-in-out infinite}
 .dial.on .ring{animation:none;opacity:0}
 @keyframes pulse{50%{opacity:.25}}
+.hud{position:absolute;left:8px;top:6px;right:104px;z-index:6;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font-size:12px;pointer-events:none}
+.hud>span{background:rgba(3,13,24,.68);color:var(--foam);padding:2px 9px;border-radius:10px;max-width:100%}
+.hud b{font-family:var(--display);font-size:15px;color:var(--lamp)}
+.hud .pip{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lamp);margin-left:3px;vertical-align:1px}
+.hud .crew{display:flex;flex-wrap:wrap;align-items:center;gap:1px 5px}
+.hud .crew i{font-style:normal;font-size:15px;line-height:1.2;white-space:nowrap}
+.hud .crew sup{font-size:9px;color:#ffd76a;margin-left:-2px}
+.ctrl .go2{flex:1;background:var(--lamp);color:#1a1206;border-color:var(--lamp)}
+@media (max-width:760px){
+  .wrap{padding:8px 10px;gap:8px}
+  .top{gap:2px 12px}.top h1{font-size:19px;letter-spacing:1px}.chip{font-size:12px}.chip b{font-size:15px}.chipCasts{display:none}.hbtn{padding:1px 8px;font-size:12px}
+  .route{padding:6px 0;gap:0}.seg:not(.cur){display:none}.seg .sn{display:inline;font-size:12px;margin:0}.seg{display:flex;align-items:center;gap:8px}.seg ol{flex:1}.rule{display:none}
+  .fp{height:236px}.scene{--rh:35px}.ctrl{padding:8px}
+  #msg{order:-2}#go{order:-1}
+}
 .autoBtn{position:absolute;right:8px;top:6px;z-index:7;font-size:11.5px;padding:2px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(3,13,24,.6);color:var(--foam);cursor:pointer;min-height:0;width:auto}
 .autoBtn.on{background:var(--lamp);color:#031018;border-color:var(--lamp);font-weight:700}
 .reelHint{flex:1;min-width:0;align-self:center;font-size:13px;padding:10px 12px;border:1px dashed var(--rule);border-radius:6px;opacity:.9}
@@ -218,7 +233,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     <span class="chip">밤 <b id="tRound">1</b>/18</span>
     <span class="chip">선체 <b class="hull" id="tLives">▮▮▮</b></span>
     <span class="chip">금화 <b class="gold" id="tGold">0</b></span>
-    <span class="chip">남은 던지기 <b id="tCasts">4</b><span id="tCarry"></span></span>
+    <span class="chip chipCasts">남은 던지기 <b id="tCasts">4</b><span id="tCarry"></span></span>
     <button type="button" class="hbtn" id="btnPort">항구</button>
     <button type="button" class="hbtn" id="btnSound" aria-pressed="true">소리 켜짐</button>
   </header>
@@ -343,15 +358,18 @@ const Rig = (() => {
 })();
 addEventListener('resize', () => Rig.redraw());
 let autoReel = false; try { autoReel = localStorage.getItem('abyss-autoreel') === '1'; } catch (e) {}
+// 폰에서는 버튼이 화면 아래에 있어 전투나 새 날이 화면 밖에서 시작된다. 무대가 보이게 끌어올린다
+function toStage() { const st = $('#stage'), r = st.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .35) st.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); }
 function mountSea() {
   const bands = DEPTHS.slice(1).map((z, i) => {
     const d = i + 1, c = DEFS[S.today[d]];
     return '<li class="band b' + d + '" data-d="' + d + '"><span class="m">' + fm(z.m) + '</span><span class="fish main">' + c.icon + '</span>' +
       '<div class="plate"><span class="nm">' + c.name + '</span><span class="ds">' + (c.kind === 'heal' ? '치유 ' : '공 ') + c.atk + ' · 체 ' + c.hp + ' · ' + c.role + '</span></div><span class="risk"></span></li>';
   }).join('');
-  $('#stage').innerHTML = '<div class="sea"><div class="scene idle s' + N().si + '"><div class="fp"><i class="sun"></i><i class="cloud"></i><i class="cloud c2"></i><div class="ocean"><i class="swell"></i></div><svg class="rig" aria-hidden="true"></svg><i class="rain"></i><i class="vig"></i><span id="skyNote"></span><button type="button" class="autoBtn' + (autoReel ? ' on' : '') + '" data-act="auto">자동 감기 ' + (autoReel ? '켬' : '끔') + '</button></div>' +
+  $('#stage').innerHTML = '<div class="sea"><div class="scene idle s' + N().si + '"><div class="fp"><i class="sun"></i><i class="cloud"></i><i class="cloud c2"></i><div class="ocean"><i class="swell"></i></div><svg class="rig" aria-hidden="true"></svg><i class="rain"></i><i class="vig"></i><div class="hud"><span class="hc"></span><span class="crew"></span></div><span id="skyNote"></span><button type="button" class="autoBtn' + (autoReel ? ' on' : '') + '" data-act="auto">자동 감기 ' + (autoReel ? '켬' : '끔') + '</button></div>' +
     '<ul class="zones">' + bands + '<span class="line"></span></ul></div><div class="ctrl" id="ctrl"></div></div>';
   Rig.mount();
+  if (S.phase === 'fish') toStage();
   updateSea();
 }
 function updateSea() {
@@ -366,9 +384,12 @@ function updateSea() {
   $('.line').classList.toggle('taut', S.depth > 0);
   Rig.set(S.depth, S.depth ? DEFS[S.today[S.depth]].icon : '');
   $('#skyNote').textContent = safe() ? '음파 탐지기 작동: 이번 던지기는 끊어지지 않습니다' : '오늘 무는 생물입니다. 내려갈 때마다 줄이 끊어질 수 있습니다';
+  $('.hud .hc').innerHTML = '남은 던지기 <b>' + S.casts + '</b>' + '<i class="pip"></i>'.repeat(Math.min(8, S.casts));
+  $('.hud .crew').innerHTML = '선원 ' + S.squad.length + '/' + AB.cap(S) + ' ' + (S.squad.length ? S.squad.map(u => '<i>' + DEFS[u.k].icon + (u.lvl > 1 ? '<sup>' + '★'.repeat(u.lvl - 1) + '</sup>' : '') + '</i>').join('') : '<i style="font-size:11px;opacity:.8">아직 없음</i>');
   const can = S.phase === 'fish' && !busy;
   let ctrl;
-  if (S.depth === 0) ctrl = '<button type="button" class="cast" data-act="cast"' + (can && S.casts > 0 ? '' : ' disabled') + '><b>낚싯줄 던지기</b>' +
+  if (S.depth === 0 && S.casts <= 0) ctrl = '<button type="button" class="go2" data-act="go"' + (can ? '' : ' disabled') + '><b>밤을 맞는다</b>오늘 던지기를 다 썼습니다. 선원들이 습격을 막습니다</button>';
+  else if (S.depth === 0) ctrl = '<button type="button" class="cast" data-act="cast"' + (can && S.casts > 0 ? '' : ' disabled') + '><b>낚싯줄 던지기</b>' +
     (S.casts > 0 ? '10m 얕은 바다부터 시작합니다. 남기면 ' + carryMax() + '회까지 내일로 넘어갑니다' : '오늘 던지기를 다 썼습니다') + '</button>';
   else {
     const nx = S.depth < 6 ? DEPTHS[S.depth + 1] : null, cur = DEFS[S.today[S.depth]], dis = can ? '' : ' disabled';
@@ -577,6 +598,7 @@ function reelGame(d, icon) {
 function toast(t) { const z = $('.scene'); if (!z) return; const el = document.createElement('span'); el.className = 'toast'; el.textContent = t; z.appendChild(el); setTimeout(() => el.remove(), 1150); }
 
 async function act(a) {
+  if (a === 'go') { $('#go').click(); return; }
   if (a === 'auto') { autoReel = !autoReel; try { localStorage.setItem('abyss-autoreel', autoReel ? '1' : '0'); } catch (e) {} const b = $('.autoBtn'); if (b) { b.classList.toggle('on', autoReel); b.textContent = '자동 감기 ' + (autoReel ? '켬' : '끔'); } Sfx.play('tick'); return; }
   if (busy || S.phase !== 'fish') return;
   if (a === 'cast' && S.depth === 0 && S.casts > 0) { Sfx.play('cast'); S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); Rig.whip(); setTimeout(() => splash(), 260); setTimeout(() => bite(1), 620); }
@@ -625,6 +647,7 @@ function battle() {
   const nt = N();
   S.carry = Math.min(carryMax(), S.casts); S.casts = 0;
   S.phase = 'battle'; S.msg = nt.type === 'b' ? '<b>' + nt.foes[0].name + '</b>이(가) 모습을 드러냅니다.' : '어둠 속에서 무언가 배에 오릅니다.'; render();
+  toStage();
   Sfx.music('night'); Sfx.play(nt.type === 'b' ? 'boss' : 'night');
   $('#stage').innerHTML = '<div id="bfwrap"></div><p style="text-align:center;margin:12px 0 0"><button type="button" class="speed" id="spd">' + (speed > 1 ? '보통 속도로' : '빠르게 보기') + '</button></p>';
   $('#spd').onclick = e => { speed = speed > 1 ? 1 : 4; e.target.textContent = speed > 1 ? '보통 속도로' : '빠르게 보기'; };
