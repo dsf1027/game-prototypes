@@ -35,7 +35,7 @@
     ['AAFR', 'AAAFFR', 'AAAFFRR', 'AAAAFFRR', 'AAAAFFFRR', 'BAARR'],
     ['AAAFFR', 'AAAAFFRR', 'AAAAFFFRR', 'AAAAFFFRRR', 'AAAAAFFFRRR', 'BAAFFRR']];
   const TYPE = ['n', 'n', 'e', 'n', 'n', 'b'];
-  const TOTAL = 18, CASTS = 4, CAP = 8, BIG = 12, ELITE = 1.3;
+  const TOTAL = 18, CASTS = 4, CAP = 8, BIG = 12, ELITE = 1.3, CARRY = 2;
   let K = 0.18;
 
   function night(n) {
@@ -93,9 +93,9 @@
   }
   function fresh() {
     return { round: 1, lives: 3, squad: [], g: { atk: 0, hp: 0 }, up: { casts: 0, line: 0, bait: 0, sonar: 0, cap: 0, net: 0 },
-      phase: 'fish', casts: CASTS, depth: 0, first: true, rewards: null, msg: '' };
+      phase: 'fish', casts: CASTS, carry: 0, carried: 0, depth: 0, first: true, rewards: null, msg: '' };
   }
 
-  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, setK: k => { K = k; } };
+  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, CARRY, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, setK: k => { K = k; } };
   if (typeof module !== 'undefined') module.exports = API; else window.AB = API;
 })();

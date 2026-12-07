@@ -109,7 +109,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .u.dead{opacity:.12;transform:translateY(14px) rotate(8deg) scale(.88)}
 .u .dmg{position:absolute;left:50%;top:0;transform:translateX(-50%);color:var(--danger);font-weight:600;font-size:15px;animation:pop .65s forwards;pointer-events:none;z-index:2}
 @keyframes pop{0%{top:6px;opacity:0}20%{opacity:1}100%{top:-24px;opacity:0}}
-.go{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:2px;background:var(--lamp);color:#1a1206;border:0;border-radius:4px;padding:12px}
+.go{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:1px;background:var(--lamp);color:#1a1206;border:0;border-radius:4px;padding:12px}
 .go:disabled{background:#4b5560;color:#aab;cursor:not-allowed}
 .go.ready{animation:glow 1.4s infinite}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(243,179,90,.7)}70%{box-shadow:0 0 0 12px rgba(243,179,90,0)}100%{box-shadow:0 0 0 0 rgba(243,179,90,0)}}
@@ -153,7 +153,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     <h1>심연의 선원들</h1>
     <span class="chip">밤 <b id="tRound">1</b>/18</span>
     <span class="chip">선체 <b class="hull" id="tLives">▮▮▮</b></span>
-    <span class="chip">남은 던지기 <b id="tCasts">4</b></span>
+    <span class="chip">남은 던지기 <b id="tCasts">4</b><span id="tCarry"></span></span>
   </header>
   <nav class="route" aria-label="항로"><div class="segs" id="segs"></div><p class="rule" id="rule"></p></nav>
   <main>
@@ -178,7 +178,9 @@ const INTRO = '낚싯줄을 던지고, 얼마나 깊이 내릴지 정하세요. 
 let S, speed = 1, busy = false, freshKey = null, shownPhase = '';
 
 function newGame() { S = AB.fresh(); S.msg = INTRO; }
-function newDay() { S.casts = AB.casts(S); S.depth = 0; S.first = true; S.phase = 'fish'; }
+// 안 쓴 던지기는 최대 2회까지 다음 날로 넘어온다
+function newDay() { S.carried = S.carry || 0; S.carry = 0; S.casts = AB.casts(S) + S.carried; S.depth = 0; S.first = true; S.phase = 'fish'; }
+const carryNote = () => S.carried ? ' 어제 아낀 던지기 <b>' + S.carried + '회</b>가 넘어왔습니다.' : '';
 const N = () => AB.night(S.round);
 const myRoster = () => Core.roster(S.squad, DEFS, ORDER, S.g);
 const safe = () => S.first && S.up.sonar > 0;
@@ -210,7 +212,7 @@ function updateSea() {
   const can = S.phase === 'fish' && !busy;
   let ctrl;
   if (S.depth === 0) ctrl = '<button type="button" class="cast" data-act="cast"' + (can && S.casts > 0 ? '' : ' disabled') + '><b>낚싯줄 던지기</b>' +
-    (S.casts > 0 ? '10m 얕은 바다부터 시작합니다' : '오늘 던지기를 다 썼습니다') + '</button>';
+    (S.casts > 0 ? '10m 얕은 바다부터 시작합니다. 남기면 2회까지 내일로 넘어갑니다' : '오늘 던지기를 다 썼습니다') + '</button>';
   else {
     const nx = S.depth < 6 ? DEPTHS[S.depth + 1] : null, cur = DEFS[DEPTHS[S.depth].k], dis = can ? '' : ' disabled';
     ctrl = (nx ? '<button type="button" class="deep" data-act="deeper"' + dis + '><b>더 깊이 내리기</b>' + fm(nx.m) + ' ' + DEFS[nx.k].name + ' · 끊어질 확률 ' + rk(S.depth + 1) + '%</button>' : '') +
@@ -228,6 +230,7 @@ function render() {
   $('#tRound').textContent = S.round;
   $('#tLives').textContent = '▮'.repeat(Math.max(0, S.lives)) || '0';
   $('#tCasts').textContent = S.casts;
+  $('#tCarry').textContent = S.phase === 'fish' && S.carried ? ' (이월 ' + S.carried + ' 포함)' : '';
   $('#segs').innerHTML = routeHTML();
   $('#rule').innerHTML = '<b>' + nt.sea.name + '</b>의 규칙: ' + nt.sea.rule;
   $('#msg').innerHTML = S.msg;
@@ -242,7 +245,8 @@ function render() {
   const go = $('#go'), idle = S.phase === 'fish' && S.depth === 0 && !busy;
   go.disabled = !idle || !S.squad.length && S.casts > 0;
   go.classList.toggle('ready', idle && S.casts <= 0);
-  go.textContent = S.phase === 'battle' ? '전투 중…' : '밤을 맞는다';
+  const keep = Math.min(AB.CARRY, S.casts), lost = S.casts - keep;
+  go.textContent = S.phase === 'battle' ? '전투 중…' : '밤을 맞는다' + (idle && keep > 0 ? ' · 던지기 ' + keep + '회 이월' + (lost > 0 ? ', ' + lost + '회 버림' : '') : '');
   renderModal();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
@@ -308,6 +312,7 @@ async function act(a) {
 function battle() {
   if (busy || S.phase !== 'fish' || S.depth !== 0) return;
   const nt = N();
+  S.carry = Math.min(AB.CARRY, S.casts); S.casts = 0;
   S.phase = 'battle'; S.msg = nt.type === 'b' ? '<b>' + nt.foes[0].name + '</b>이(가) 모습을 드러냅니다.' : '어둠 속에서 무언가 배에 오릅니다.'; render();
   $('#stage').innerHTML = '<div id="bfwrap"></div><p style="text-align:center;margin:12px 0 0"><button type="button" class="speed" id="spd">' + (speed > 1 ? '보통 속도로' : '빠르게 보기') + '</button></p>';
   $('#spd').onclick = e => { speed = speed > 1 ? 1 : 4; e.target.textContent = speed > 1 ? '보통 속도로' : '빠르게 보기'; };
@@ -323,8 +328,8 @@ function battle() {
 function choose(i) {
   const boss = N().type === 'b';
   AB.applyReward(S, S.rewards[i]); S.round++;
-  if (boss) { S.lives++; S.phase = 'sea'; S.casts = AB.casts(S); S.msg = '새 해역에 들어섰습니다.'; }
-  else { newDay(); S.msg = '밤 ' + S.round + '을 앞둔 낮입니다. 습격해 올 적을 보고 어디까지 내릴지 정하세요.'; }
+  if (boss) { S.lives++; S.phase = 'sea'; S.msg = '새 해역에 들어섰습니다.'; }
+  else { newDay(); S.msg = '밤 ' + S.round + '을 앞둔 낮입니다. 습격해 올 적을 보고 어디까지 내릴지 정하세요.' + carryNote(); }
   render();
 }
 document.addEventListener('click', e => {
@@ -332,8 +337,8 @@ document.addEventListener('click', e => {
   const a = t.dataset.act;
   if (t.id === 'go') battle();
   else if (t.dataset.rw) choose(+t.dataset.rw);
-  else if (a === 'retry') { newDay(); S.msg = '하루를 더 벌었습니다. 밤 ' + S.round + ' 다시 도전!'; render(); }
-  else if (a === 'sail') { newDay(); S.msg = '<b>' + N().sea.name + '</b>. ' + N().sea.rule + '.'; render(); }
+  else if (a === 'retry') { newDay(); S.msg = '하루를 더 벌었습니다. 밤 ' + S.round + ' 다시 도전!' + carryNote(); render(); }
+  else if (a === 'sail') { newDay(); S.msg = '<b>' + N().sea.name + '</b>. ' + N().sea.rule + '.' + carryNote(); render(); }
   else if (a === 'new') { newGame(); render(); }
   else if (a) act(a);
 });
