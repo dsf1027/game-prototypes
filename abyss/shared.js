@@ -46,12 +46,12 @@
   }
 
   // 피해 처리: 갑옷만큼 줄고(최소 1), 폭발 특성은 쓰러질 때 상대 전원을 때린다
-  function hurt(s, x, amt, ev) {
-    const dmg = Math.max(1, amt - (x.armor || 0));
+  function hurt(s, x, amt, ev, pierce) {
+    const dmg = Math.max(1, amt - (pierce ? 0 : x.armor || 0));
     x.hp -= dmg; ev.push({ t: 'hit', id: x.id, dmg, hp: Math.max(0, x.hp) });
     if (x.hp <= 0 && !x.gone) {
       x.gone = true; ev.push({ t: 'die', id: x.id });
-      if (x.boom) { ev.push({ t: 'boom', id: x.id }); for (const y of (x.side === 'a' ? s.e : s.a)) if (y.hp > 0) hurt(s, y, x.boom, ev); }
+      if (x.boom) { ev.push({ t: 'boom', id: x.id }); for (const y of (x.side === 'a' ? s.e : s.a)) if (y.hp > 0 && !y.noboom) hurt(s, y, x.boom, ev); }
     }
   }
   // 0.1초 한 틱. 근접은 맨 앞, 저격은 맨 뒤, 사냥은 가장 약해진 적, 광역은 전원, 치유는 가장 다친 아군
@@ -78,7 +78,7 @@
       ev.push({ t: 'atk', id: u.id, kind: close ? 'melee' : u.kind, to: targets.map(x => x.id) });
       for (const x of targets) {
         if (x.hp <= 0) continue;
-        hurt(s, x, u.atk, ev);
+        hurt(s, x, u.atk, ev, u.pierce);
         if (x.thorns && close && u.hp > 0) hurt(s, u, x.thorns, ev);
       }
       if (u.grow && u.hp > 0) { u.atk += u.grow; ev.push({ t: 'buff', id: u.id, atk: u.atk }); }

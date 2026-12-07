@@ -128,12 +128,10 @@
   const strongest = S => S.squad.reduce((a, b) => power(a) >= power(b) ? a : b);
   const drop = (S, u) => S.squad.splice(S.squad.indexOf(u), 1);
   const EVENTS = [
-    { id: 'merchant', t: '떠돌이 상인', d: '작은 배가 다가와 흥정을 겁니다. 갑판에는 작살과 낡은 장비가 쌓여 있습니다.', opts: [
-      { t: '선원을 넘긴다', d: '가장 약한 선원을 내주고 모든 선원 공격 +3', ok: S => S.squad.length >= 2,
-        run: S => { const w = weakest(S); drop(S, w); S.g.atk += 3; return DEFS[w.k].name + '을(를) 넘기고 작살을 받았습니다. 모든 선원 공격 +3.'; } },
-      { t: '선체 판자를 판다', d: '선체 -1, 희귀 보상 하나를 무작위로 얻는다', ok: S => S.lives >= 2,
-        run: (S, R) => { S.lives--; const pool = REWARDS.filter(r => r.rare && !(r.max && S.up[r.id] >= r.max)), r = pool[Math.floor(R() * pool.length)]; applyReward(S, r.id); return '선체 -1. <b>' + r.t + '</b>을(를) 얻었습니다: ' + r.d + '.'; } },
-      { t: '지나친다', d: '아무 일도 일어나지 않는다', run: () => '상인은 어깨를 으쓱하고 멀어졌습니다.' }] },
+    { id: 'crate', t: '표류 상자', d: '쇠사슬에 감긴 나무 상자가 파도에 떠밀려 옵니다. 안에서 달그락거리는 소리가 납니다.', opts: [
+      { t: '사슬을 끊고 연다', d: '70%: 금화 +12 / 30%: 내일 던지기 -1',
+        run: (S, R) => { if (R() < .7) { S.gold += 12; return '금화가 쏟아져 나왔습니다. 금화 +12.'; } S.carry -= 1; return '썩은 미끼만 가득했고, 냄새에 물고기가 달아났습니다. 내일 던지기 -1.'; } },
+      { t: '통째로 건져 둔다', d: '금화 +5', run: S => { S.gold += 5; return '상자째로 팔 수 있겠습니다. 금화 +5.'; } }] },
     { id: 'wreck', t: '난파선', d: '반쯤 잠긴 배가 떠 있습니다. 선창 안쪽에서 무언가 움직입니다.', opts: [
       { t: '안쪽까지 뒤진다', d: '60%: ★ 생물 하나가 선원이 된다 / 40%: 내일 던지기 -2',
         run: (S, R, Core) => { if (R() < .6) { const k = ORDER[Math.floor(R() * ORDER.length)]; addCatch(S, k, 2, Core); return '갇혀 있던 <b>★ ' + DEFS[k].name + '</b>이(가) 선원이 됐습니다.'; } S.carry -= 2; return '갑판이 무너져 낚싯대가 깔렸습니다. 내일 던지기 -2.'; } },
@@ -164,6 +162,36 @@
     const e = pool[Math.floor(rnd() * pool.length)]; S.evSeen.push(e.id); return e.id;
   }
 
+  // 상점: 정예 밤 다음 날과 보스 밤 전날에 상선이 선다(해역마다 2번). 금화는 밤을 넘길 때마다 얻는다
+  const GOLD = { n: 5, e: 9, b: 14 };
+  const depthOf = k => DEPTHS.findIndex(z => z && z.ks.includes(k));
+  const price = (k, lvl) => Math.round((4 + 2 * depthOf(k)) * (lvl === 2 ? 2.5 : 1));
+  const sellValue = u => Math.round((1 + depthOf(u.k)) * Math.pow(3, u.lvl - 1));
+  const TOOLS = [
+    { id: 'pierce', t: '강철 작살', d: '다음 전투에서 선원의 공격이 갑옷을 무시한다', cost: 8 },
+    { id: 'noboom', t: '방폭 그물', d: '다음 전투에서 폭발 피해를 받지 않는다', cost: 8 },
+    { id: 'atkx', t: '전투 북', d: '다음 전투에서 모든 선원 공격 +25%', cost: 9 },
+    { id: 'hpx', t: '해초 강장제', d: '다음 전투에서 모든 선원 체력 +25%', cost: 9 },
+    { id: 'casts', t: '황금 미끼', d: '내일 던지기 +2', cost: 7 }];
+  const shopDue = wonRound => { const i = (wonRound - 1) % 6; return i === 2 || i === 4; };
+  // 진열: 생물 2마리(하나는 이미 가진 종), 도구 2개, 선체 수리
+  function stock(S, rnd) {
+    const pick = a => a[Math.floor(rnd() * a.length)], own = [...new Set(S.squad.map(u => u.k))];
+    const k1 = own.length ? pick(own) : pick(ORDER), k2 = pick(ORDER), l2 = rnd() < .3 ? 2 : 1;
+    const items = [{ type: 'unit', k: k1, lvl: 1, cost: price(k1, 1) }, { type: 'unit', k: k2, lvl: l2, cost: price(k2, l2) }];
+    const pool = TOOLS.slice();
+    for (let i = 0; i < 2; i++) { const t = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; items.push({ type: 'tool', id: t.id, cost: t.cost }); }
+    if (S.lives < 5) items.push({ type: 'repair', cost: 12 });
+    return items;
+  }
+  function buy(S, item, Core) {
+    if (!item || item.sold || S.gold < item.cost) return null;
+    S.gold -= item.cost; item.sold = true;
+    if (item.type === 'unit') return addCatch(S, item.k, item.lvl, Core);
+    if (item.type === 'repair') S.lives++; else if (item.id === 'casts') S.carry += 2; else S.tools[item.id] = 1;
+    return {};
+  }
+
   // 판을 넘어 남는 것: 진주로 배와 영구 강화를 연다
   const BOATS = [
     { id: 'skiff', t: '낡은 어선', d: '특별한 점이 없는 기본 배', cost: 0 },
@@ -182,10 +210,10 @@
     const has = id => meta.own.includes(id), boat = has(meta.boat) ? meta.boat : 'skiff';
     const S = { round: 1, lives: 3 + (has('hull') ? 1 : 0) - (boat === 'lantern' ? 1 : 0), squad: has('crab') ? [{ k: 'crab', lvl: 1 }] : [], g: { atk: 0, hp: 0 },
       up: { casts: boat === 'trawler' ? -1 : 0, line: 0, bait: 0, sonar: boat === 'lantern' ? 1 : 0, cap: 0, net: boat === 'trawler' ? 1 : 0 },
-      boat, tier: Math.min(meta.tier || 1, meta.maxTier || 1), seed: Math.random(), today: rollToday(Math.random), carryMax: CARRY + (has('carry') ? 1 : 0), phase: 'fish', carry: 0, carried: 0, depth: 0, first: true, rewards: null, evSeen: [], event: null, paid: false, msg: '' };
+      boat, tier: Math.min(meta.tier || 1, meta.maxTier || 1), seed: Math.random(), today: rollToday(Math.random), carryMax: CARRY + (has('carry') ? 1 : 0), phase: 'fish', carry: 0, carried: 0, depth: 0, first: true, rewards: null, evSeen: [], event: null, gold: 0, tools: {}, shop: null, paid: false, msg: '' };
     S.casts = casts(S); return S;
   }
 
-  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TIERS, TOTAL, CARRY, rollToday, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, EVENTS, eventDue, pickEvent, BOATS, PERKS, newMeta, pearls, setK: k => { K = k; } };
+  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TIERS, TOTAL, CARRY, rollToday, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, EVENTS, eventDue, pickEvent, GOLD, TOOLS, shopDue, stock, buy, price, sellValue, BOATS, PERKS, newMeta, pearls, setK: k => { K = k; } };
   if (typeof module !== 'undefined') module.exports = API; else window.AB = API;
 })();
