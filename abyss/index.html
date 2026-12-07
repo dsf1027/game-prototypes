@@ -26,6 +26,23 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 .chip{font-variant-numeric:tabular-nums;font-size:14px;opacity:.9}
 .chip b{font-family:var(--display);font-size:20px;color:var(--foam)}
 .chip .hull{color:var(--lamp);letter-spacing:2px}
+.hbtn{background:transparent;border:1px solid var(--rule);border-radius:4px;padding:3px 10px;font-size:13px;transition:border-color .15s}
+.hbtn:hover{border-color:var(--lamp)}
+.eyebrow{font-size:12px;letter-spacing:1px;opacity:.7;margin:0 0 2px!important}
+.sheet.wide{max-width:600px;max-height:calc(100% - 8px);overflow:auto}
+.sheet h3{font-family:var(--display);font-size:15px;color:var(--lamp);margin:14px 0 6px}
+.sheet .stats{font-variant-numeric:tabular-nums;margin-bottom:6px}.sheet .stats b{color:var(--lamp)}
+.sheet .hint{font-size:13px;opacity:.8}
+.shop{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-direction:column;gap:6px}
+.shop li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font-size:13px}
+.shop li>span:first-child{flex:1 1 220px;min-width:0}
+.shop li b{display:block;font-family:var(--display);font-size:15px}
+.shop li.sel{border-color:var(--lamp)}.shop li.locked{opacity:.85}
+.shop button{border:1px solid var(--lamp);background:transparent;border-radius:4px;padding:4px 10px;font-size:13px;color:var(--lamp)}
+.shop button:disabled{border-color:var(--rule);color:inherit;opacity:.5;cursor:not-allowed}
+.shop .own{font-size:12px;color:var(--ok)}
+.opts button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.sheet .opts{margin-top:12px}
 /* 항로 */
 .route{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0;display:flex;flex-direction:column;gap:8px}
 .segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}
@@ -154,6 +171,8 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     <span class="chip">밤 <b id="tRound">1</b>/18</span>
     <span class="chip">선체 <b class="hull" id="tLives">▮▮▮</b></span>
     <span class="chip">남은 던지기 <b id="tCasts">4</b><span id="tCarry"></span></span>
+    <button type="button" class="hbtn" id="btnPort">항구</button>
+    <button type="button" class="hbtn" id="btnSound" aria-pressed="true">소리 켜짐</button>
   </header>
   <nav class="route" aria-label="항로"><div class="segs" id="segs"></div><p class="rule" id="rule"></p></nav>
   <main>
@@ -167,20 +186,24 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
   </main>
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<script src="sfx.js"></script>
 <script src="shared.js"></script>
 <script src="data.js"></script>
 <script>
 const $ = s => document.querySelector(s), R = Math.random, wait = ms => new Promise(r => setTimeout(r, ms));
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, REWARDS } = AB;
-const KEY = 'abyss-run-v2';
+const { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, REWARDS, EVENTS, BOATS, PERKS } = AB;
+const KEY = 'abyss-run-v3', MKEY = 'abyss-meta-v1';
 const INTRO = '낚싯줄을 던지고, 얼마나 깊이 내릴지 정하세요. <b>깊을수록 강한 생물</b>이 잡히지만 줄이 끊어지면 빈손입니다. 같은 생물 3마리는 ★로 합쳐집니다.';
-let S, speed = 1, busy = false, freshKey = null, shownPhase = '';
+let S, M, speed = 1, busy = false, freshKey = null, shownPhase = '', portOpen = false;
 
-function newGame() { S = AB.fresh(); S.msg = INTRO; }
-// 안 쓴 던지기는 최대 2회까지 다음 날로 넘어온다
-function newDay() { S.carried = S.carry || 0; S.carry = 0; S.casts = AB.casts(S) + S.carried; S.depth = 0; S.first = true; S.phase = 'fish'; }
-const carryNote = () => S.carried ? ' 어제 아낀 던지기 <b>' + S.carried + '회</b>가 넘어왔습니다.' : '';
+function loadMeta() { try { const m = JSON.parse(localStorage.getItem(MKEY)); if (m && Array.isArray(m.own)) return Object.assign(AB.newMeta(), m); } catch (e) {} return AB.newMeta(); }
+function saveMeta() { try { localStorage.setItem(MKEY, JSON.stringify(M)); } catch (e) {} }
+function newGame() { S = AB.fresh(M); S.msg = INTRO; }
+const carryMax = () => S.carryMax || AB.CARRY;
+// 안 쓴 던지기는 한도까지 다음 날로 넘어온다. 사건으로 늘거나 줄 수도 있다
+function newDay() { S.carried = S.carry || 0; S.carry = 0; S.casts = Math.max(1, AB.casts(S) + S.carried); S.depth = 0; S.first = true; S.phase = 'fish'; S.event = null; Sfx.music('day'); }
+const carryNote = () => S.carried > 0 ? ' 어제 아낀 던지기를 포함해 <b>' + S.carried + '회</b>가 더해졌습니다.' : S.carried < 0 ? ' 오늘은 던지기가 <b>' + -S.carried + '회</b> 줄었습니다.' : '';
 const N = () => AB.night(S.round);
 const myRoster = () => Core.roster(S.squad, DEFS, ORDER, S.g);
 const safe = () => S.first && S.up.sonar > 0;
@@ -212,7 +235,7 @@ function updateSea() {
   const can = S.phase === 'fish' && !busy;
   let ctrl;
   if (S.depth === 0) ctrl = '<button type="button" class="cast" data-act="cast"' + (can && S.casts > 0 ? '' : ' disabled') + '><b>낚싯줄 던지기</b>' +
-    (S.casts > 0 ? '10m 얕은 바다부터 시작합니다. 남기면 2회까지 내일로 넘어갑니다' : '오늘 던지기를 다 썼습니다') + '</button>';
+    (S.casts > 0 ? '10m 얕은 바다부터 시작합니다. 남기면 ' + carryMax() + '회까지 내일로 넘어갑니다' : '오늘 던지기를 다 썼습니다') + '</button>';
   else {
     const nx = S.depth < 6 ? DEPTHS[S.depth + 1] : null, cur = DEFS[DEPTHS[S.depth].k], dis = can ? '' : ' disabled';
     ctrl = (nx ? '<button type="button" class="deep" data-act="deeper"' + dis + '><b>더 깊이 내리기</b>' + fm(nx.m) + ' ' + DEFS[nx.k].name + ' · 끊어질 확률 ' + rk(S.depth + 1) + '%</button>' : '') +
@@ -230,9 +253,12 @@ function render() {
   $('#tRound').textContent = S.round;
   $('#tLives').textContent = '▮'.repeat(Math.max(0, S.lives)) || '0';
   $('#tCasts').textContent = S.casts;
-  $('#tCarry').textContent = S.phase === 'fish' && S.carried ? ' (이월 ' + S.carried + ' 포함)' : '';
+  $('#tCarry').textContent = S.phase === 'fish' && S.carried ? (S.carried > 0 ? ' (+' + S.carried + ' 포함)' : ' (' + S.carried + ' 반영)') : '';
+  $('#btnSound').textContent = Sfx.isOn() ? '소리 켜짐' : '소리 꺼짐';
+  $('#btnSound').setAttribute('aria-pressed', Sfx.isOn());
+  $('#btnPort').textContent = '항구 · 진주 ' + M.pearls;
   $('#segs').innerHTML = routeHTML();
-  $('#rule').innerHTML = '<b>' + nt.sea.name + '</b>의 규칙: ' + nt.sea.rule;
+  $('#rule').innerHTML = '<b>' + nt.sea.name + '</b>의 규칙: ' + nt.sea.rule + ' · 배: ' + BOATS.find(b => b.id === (S.boat || 'skiff')).t;
   $('#msg').innerHTML = S.msg;
   if (S.phase !== 'battle') { if ($('.sea')) updateSea(); else mountSea(); }
   $('#foeTag').innerHTML = nt.type === 'e' ? '<span class="tag e">정예 · 희귀 보상</span>' : nt.type === 'b' ? '<span class="tag b">보스 · 희귀 보상</span>' : '';
@@ -245,29 +271,57 @@ function render() {
   const go = $('#go'), idle = S.phase === 'fish' && S.depth === 0 && !busy;
   go.disabled = !idle || !S.squad.length && S.casts > 0;
   go.classList.toggle('ready', idle && S.casts <= 0);
-  const keep = Math.min(AB.CARRY, S.casts), lost = S.casts - keep;
+  const keep = Math.min(carryMax(), S.casts), lost = S.casts - keep;
   go.textContent = S.phase === 'battle' ? '전투 중…' : '밤을 맞는다' + (idle && keep > 0 ? ' · 던지기 ' + keep + '회 이월' + (lost > 0 ? ', ' + lost + '회 버림' : '') : '');
   renderModal();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
+function portHTML() {
+  const ended = S.phase === 'over' || S.phase === 'won';
+  const row = (it, kind) => {
+    const own = M.own.includes(it.id), sel = kind === 'boat' && M.boat === it.id;
+    const btn = !own ? '<button type="button" data-buy="' + it.id + '" data-cost="' + it.cost + '"' + (M.pearls >= it.cost ? '' : ' disabled') + '>진주 ' + it.cost + '개로 열기</button>'
+      : kind === 'boat' ? (sel ? '<span class="own">다음 항해에 탑니다</span>' : '<button type="button" data-boat="' + it.id + '">이 배로 고르기</button>') : '<span class="own">보유 중</span>';
+    return '<li class="' + (sel ? 'sel' : '') + (own ? '' : ' locked') + '"><span><b>' + it.t + '</b>' + it.d + '</span>' + btn + '</li>';
+  };
+  return '<h2>항구</h2><p class="stats">진주 <b>' + M.pearls + '</b>개 · 최고 기록 밤 <b>' + M.best + '</b> · 완주 <b>' + M.wins + '</b>회 · 항해 <b>' + M.runs + '</b>회</p>' +
+    '<p class="hint">항해가 끝나면 넘긴 밤 1개당 진주 1개, 보스 1마리당 3개, 완주하면 10개를 더 받습니다. 여기서 연 것은 다음 항해부터 적용됩니다.</p>' +
+    '<h3>배</h3><ul class="shop">' + BOATS.map(b => row(b, 'boat')).join('') + '</ul><h3>영구 강화</h3><ul class="shop">' + PERKS.map(p => row(p, 'perk')).join('') + '</ul>' +
+    '<div class="opts">' + (ended ? '' : '<button type="button" data-act="portclose"><b>항해로 돌아간다</b>지금 항해를 이어 갑니다</button>') +
+    '<button type="button" data-act="new"><b>' + (ended ? '출항한다' : '지금 항해를 포기하고 새로 출항') + '</b>' + BOATS.find(b => b.id === M.boat).t + '을(를) 타고 밤 1부터 시작</button></div>';
+}
 function renderModal() {
   const m = $('#modal'), sh = $('#sheet'), opt = (act, t, d) => '<div class="opts"><button type="button" data-act="' + act + '"><b>' + t + '</b>' + d + '</button></div>';
-  let h;
+  if (portOpen) { sh.innerHTML = portHTML(); sh.classList.add('wide'); m.hidden = false; shownPhase = 'port'; return; }
+  sh.classList.remove('wide');
+  let h, snd = 'open';
   if (S.phase === 'reward') {
     const t = N().type;
     h = '<h2>' + (t === 'b' ? N().foes[0].name + '을(를) 물리쳤습니다' : t === 'e' ? '정예 습격을 막아 냈습니다' : '밤 ' + S.round + '을 넘겼습니다') + '</h2><p>난파선에서 쓸 만한 물건을 건졌습니다. 하나를 고르세요.</p><div class="opts">' +
       S.rewards.map((id, i) => { const r = REWARDS.find(x => x.id === id); return '<button type="button" data-rw="' + i + '"' + (r.rare ? ' class="rare"' : '') + '><b>' + r.t + (r.rare ? ' <span class="tag e">희귀</span>' : '') + '</b>' + r.d + '</button>'; }).join('') + '</div>';
+  } else if (S.phase === 'event') {
+    const ev = EVENTS.find(e => e.id === S.event.id); snd = S.event.result ? 'pick' : 'event';
+    h = '<p class="eyebrow">밤 ' + S.round + '을 앞둔 바다에서</p><h2>' + ev.t + '</h2>' + (S.event.result
+      ? '<p>' + S.event.result + '</p>' + opt('evdone', '항해를 계속한다', '밤 ' + S.round + '을 준비합니다')
+      : '<p>' + ev.d + '</p><div class="opts">' + ev.opts.map((o, i) => { const ok = !o.ok || o.ok(S); return '<button type="button" data-ev="' + i + '"' + (ok ? '' : ' disabled') + '><b>' + o.t + '</b>' + o.d + (ok ? '' : ' (지금은 고를 수 없습니다)') + '</button>'; }).join('') + '</div>');
   } else if (S.phase === 'sea') {
     const n = N();
     h = '<h2>' + (n.si + 1) + '해역 · ' + n.sea.name + '</h2><p>새 바다에 들어섰습니다. 항구에서 선체를 1 수리했습니다.<br><b>이 해역의 규칙:</b> ' + n.sea.rule + '</p>' + opt('sail', '닻을 올린다', '밤 ' + S.round + '부터 이어집니다');
-  } else if (S.phase === 'lost') h = '<h2>갑판이 뚫렸습니다</h2><p>선체가 1 줄었습니다. 선원은 그대로이고, 하루 더 낚시한 뒤 같은 밤에 다시 맞섭니다.</p>' + opt('retry', '다시 낚시하기', '밤 ' + S.round + ' 다시 도전');
-  else if (S.phase === 'over') h = '<h2>배가 가라앉았습니다</h2><p>' + (N().si + 1) + '해역 ' + N().sea.name + ', 밤 ' + S.round + '에서 끝났습니다.</p>' + opt('new', '새 배로 출항', '밤 1로 돌아갑니다');
-  else if (S.phase === 'won') h = '<h2>열여덟 밤을 버텨 냈습니다</h2><p>리바이어던이 심연으로 돌아갔습니다. 남은 선체 ' + S.lives + '.</p>' + opt('new', '다시 출항', '밤 1부터 새로 시작');
+  } else if (S.phase === 'lost') { snd = ''; h = '<h2>갑판이 뚫렸습니다</h2><p>선체가 1 줄었습니다. 선원은 그대로이고, 하루 더 낚시한 뒤 같은 밤에 다시 맞섭니다.</p>' + opt('retry', '다시 낚시하기', '밤 ' + S.round + ' 다시 도전'); }
+  else if (S.phase === 'over') { snd = 'coin'; h = '<h2>배가 가라앉았습니다</h2><p>' + (N().si + 1) + '해역 ' + N().sea.name + ', 밤 ' + S.round + '에서 끝났습니다.<br>진주 <b>' + (S.earned || 0) + '개</b>를 건졌습니다.</p>' + opt('port', '항구로 간다', '진주로 새 배와 강화를 엽니다'); }
+  else if (S.phase === 'won') { snd = 'coin'; h = '<h2>열여덟 밤을 버텨 냈습니다</h2><p>리바이어던이 심연으로 돌아갔습니다. 남은 선체 ' + S.lives + '.<br>진주 <b>' + (S.earned || 0) + '개</b>를 얻었습니다.</p>' + opt('port', '항구로 간다', '진주로 새 배와 강화를 엽니다'); }
   else { m.hidden = true; shownPhase = ''; return; }
-  if (shownPhase !== S.phase + S.round) { sh.innerHTML = h; shownPhase = S.phase + S.round; m.hidden = false; }
+  const key = S.phase + S.round + (S.event && S.event.result ? 'r' : '');
+  if (shownPhase !== key) { sh.innerHTML = h; shownPhase = key; m.hidden = false; if (snd) Sfx.play(snd); }
+}
+function endRun(won) {
+  if (S.paid) return;
+  S.paid = true; S.earned = AB.pearls(S, won);
+  M.pearls += S.earned; M.runs++; M.best = Math.max(M.best, won ? TOTAL : S.round - 1); if (won) M.wins++;
+  saveMeta();
 }
 function endCast() { S.depth = 0; S.casts--; S.first = false; if (S.casts <= 0) S.msg += ' 던지기를 다 썼습니다. <b>밤을 맞는다</b>를 누르세요.'; }
-function bite(d) { if (still) return; const ic = document.querySelectorAll('.z .ic')[d - 1]; if (ic) ic.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-18deg) scale(1.25)' }, { transform: 'rotate(14deg) scale(1.25)' }, { transform: 'rotate(-8deg)' }, { transform: 'none' }], { duration: 520 }); }
+function bite(d) { Sfx.play('bite'); if (still) return; const ic = document.querySelectorAll('.z .ic')[d - 1]; if (ic) ic.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-18deg) scale(1.25)' }, { transform: 'rotate(14deg) scale(1.25)' }, { transform: 'rotate(-8deg)' }, { transform: 'none' }], { duration: 520 }); }
 function shake(el) { if (!still && el) el.animate([{ transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 380 }); }
 function fly(d, icon) {
   if (still) return Promise.resolve();
@@ -280,22 +334,22 @@ function toast(t) { const z = $('.zones'); if (!z) return; const el = document.c
 
 async function act(a) {
   if (busy || S.phase !== 'fish') return;
-  if (a === 'cast' && S.depth === 0 && S.casts > 0) { S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); bite(1); }
+  if (a === 'cast' && S.depth === 0 && S.casts > 0) { Sfx.play('cast'); S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); setTimeout(() => bite(1), 260); }
   else if (a === 'deeper' && S.depth > 0 && S.depth < 6) {
     const nd = S.depth + 1;
     busy = true;
     if (R() * 100 < rk(nd)) {
       S.msg = '<b>줄이 끊어졌습니다!</b> ' + fm(DEPTHS[nd].m) + '로 내리다 빈손이 됐습니다.';
-      updateSea(); $('.line').classList.add('snap'); shake($('.sea')); toast('뚝!');
+      updateSea(); $('.line').classList.add('snap'); shake($('.sea')); toast('뚝!'); Sfx.play('snap');
       await wait(still ? 0 : 560);
       $('.line').classList.remove('snap'); endCast();
     } else {
       S.depth = nd; S.msg = fm(DEPTHS[nd].m) + '. <b>' + DEFS[DEPTHS[nd].k].name + '</b>이(가) 미끼를 물었습니다.';
-      render(); bite(nd); await wait(still ? 0 : 400);
+      Sfx.play('sink'); render(); await wait(still ? 0 : 300); bite(nd); await wait(still ? 0 : 120);
     }
     busy = false; render();
   } else if (a === 'reel' && S.depth > 0) {
-    busy = true; updateSea();
+    busy = true; updateSea(); Sfx.play('reel');
     const k = DEPTHS[S.depth].k, d = DEFS[k];
     await fly(S.depth, d.icon);
     const big = R() * 100 < AB.big(S), twin = R() * 100 < AB.net(S);
@@ -306,46 +360,68 @@ async function act(a) {
       (res.swapped ? ' 자리가 없어 가장 약한 <b>' + DEFS[res.swapped.k].name + '</b>을(를) 식량으로 썼습니다(전체 체력 +3).' : res.overflow ? ' 자리가 없고 더 약해서 식량으로 썼습니다(전체 체력 +3).' : '');
     if (res.unit) freshKey = [res.unit.k, res.unit.lvl];
     endCast(); busy = false; render();
-    if (res.merges) toast('★ 합체!'); else if (big) toast('대물!');
+    if (res.merges) { toast('★ 합체!'); Sfx.play('merge'); } else if (big) { toast('대물!'); Sfx.play('big'); } else Sfx.play('catch');
   }
 }
 function battle() {
   if (busy || S.phase !== 'fish' || S.depth !== 0) return;
   const nt = N();
-  S.carry = Math.min(AB.CARRY, S.casts); S.casts = 0;
+  S.carry = Math.min(carryMax(), S.casts); S.casts = 0;
   S.phase = 'battle'; S.msg = nt.type === 'b' ? '<b>' + nt.foes[0].name + '</b>이(가) 모습을 드러냅니다.' : '어둠 속에서 무언가 배에 오릅니다.'; render();
+  Sfx.music('night'); Sfx.play(nt.type === 'b' ? 'boss' : 'night');
   $('#stage').innerHTML = '<div id="bfwrap"></div><p style="text-align:center;margin:12px 0 0"><button type="button" class="speed" id="spd">' + (speed > 1 ? '보통 속도로' : '빠르게 보기') + '</button></p>';
   $('#spd').onclick = e => { speed = speed > 1 ? 1 : 4; e.target.textContent = speed > 1 ? '보통 속도로' : '빠르게 보기'; };
-  Core.run($('#bfwrap'), myRoster(), nt.foes, { speed: () => speed, vs: '갑판 위 전투', win: '새벽이 밝았습니다', lose: '갑판이 뚫렸습니다' }).then(res => {
+  const on = e => { if (e.t === 'hit') Sfx.play('hit'); else if (e.t === 'die') Sfx.play('die'); else if (e.t === 'atk' && e.kind === 'ranged') Sfx.play('shot'); else if (e.t === 'atk' && e.kind === 'aoe') Sfx.play('wave'); else if (e.t === 'end') Sfx.play(e.res); };
+  Core.run($('#bfwrap'), myRoster(), nt.foes, { speed: () => speed, on, vs: '갑판 위 전투', win: '새벽이 밝았습니다', lose: '갑판이 뚫렸습니다' }).then(res => {
+    Sfx.music('day');
     if (res === 'win') {
-      if (S.round >= TOTAL) S.phase = 'won';
+      if (S.round >= TOTAL) { S.phase = 'won'; endRun(true); }
       else { S.rewards = AB.pickRewards(S, nt.type, R); S.phase = 'reward'; }
       S.msg = '날이 밝았습니다.';
-    } else { S.lives--; S.phase = S.lives > 0 ? 'lost' : 'over'; S.msg = '졌습니다.'; }
+    } else { S.lives--; S.phase = S.lives > 0 ? 'lost' : 'over'; S.msg = '졌습니다.'; if (S.phase === 'over') endRun(false); }
     render();
   });
 }
 function choose(i) {
-  const boss = N().type === 'b';
+  const won = S.round, boss = N().type === 'b';
+  Sfx.play('pick');
   AB.applyReward(S, S.rewards[i]); S.round++;
   if (boss) { S.lives++; S.phase = 'sea'; S.msg = '새 해역에 들어섰습니다.'; }
+  else if (AB.eventDue(won)) { S.phase = 'event'; S.event = { id: AB.pickEvent(S, R), result: null }; S.msg = '바다 위에서 무언가를 만났습니다.'; }
   else { newDay(); S.msg = '밤 ' + S.round + '을 앞둔 낮입니다. 습격해 올 적을 보고 어디까지 내릴지 정하세요.' + carryNote(); }
   render();
+}
+function pickEventOpt(i) {
+  if (S.phase !== 'event' || S.event.result) return;
+  const o = EVENTS.find(e => e.id === S.event.id).opts[i];
+  if (o.ok && !o.ok(S)) return;
+  S.event.result = o.run(S, R, Core); render();
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   const a = t.dataset.act;
-  if (t.id === 'go') battle();
+  if (t.id === 'btnSound') { Sfx.toggle(); Sfx.play('tick'); render(); }
+  else if (t.id === 'btnPort') { if (S.phase !== 'battle') { portOpen = true; Sfx.play('open'); render(); } }
+  else if (t.id === 'go') battle();
   else if (t.dataset.rw) choose(+t.dataset.rw);
+  else if (t.dataset.ev) pickEventOpt(+t.dataset.ev);
+  else if (t.dataset.buy) { const c = +t.dataset.cost; if (M.pearls >= c && !M.own.includes(t.dataset.buy)) { M.pearls -= c; M.own.push(t.dataset.buy); if (BOATS.some(b => b.id === t.dataset.buy)) M.boat = t.dataset.buy; saveMeta(); Sfx.play('coin'); render(); } }
+  else if (t.dataset.boat) { if (M.own.includes(t.dataset.boat)) { M.boat = t.dataset.boat; saveMeta(); Sfx.play('tick'); render(); } }
+  else if (a === 'port') { portOpen = true; render(); }
+  else if (a === 'portclose') { portOpen = false; shownPhase = ''; Sfx.play('tick'); render(); }
+  else if (a === 'evdone') { newDay(); S.msg = '밤 ' + S.round + '을 앞둔 낮입니다.' + carryNote(); render(); }
   else if (a === 'retry') { newDay(); S.msg = '하루를 더 벌었습니다. 밤 ' + S.round + ' 다시 도전!' + carryNote(); render(); }
   else if (a === 'sail') { newDay(); S.msg = '<b>' + N().sea.name + '</b>. ' + N().sea.rule + '.' + carryNote(); render(); }
-  else if (a === 'new') { newGame(); render(); }
+  else if (a === 'new') { portOpen = false; shownPhase = ''; newGame(); Sfx.play('cast'); Sfx.music('day'); render(); }
   else if (a) act(a);
 });
+// 브라우저는 첫 클릭 전에는 소리를 막는다. 첫 클릭에서 배경음을 켠다
+document.addEventListener('pointerdown', () => { if (Sfx.isOn()) Sfx.music(S.phase === 'battle' ? 'night' : 'day'); }, { once: true });
 function start(data) {
+  M = loadMeta();
   let d = data && data.round ? data : null;
   if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (d && d.round && d.up && 'cap' in d.up && Array.isArray(d.squad)) S = d; else newGame();
+  if (d && d.round && d.up && Array.isArray(d.evSeen) && Array.isArray(d.squad)) S = d; else newGame();
   if (S.phase === 'battle') S.phase = 'fish';
   render();
 }

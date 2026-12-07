@@ -91,11 +91,69 @@
     if (power(weak) < power(nu)) { S.squad.splice(S.squad.indexOf(weak), 1, nu); r.unit = nu; r.swapped = weak; }
     return r;
   }
-  function fresh() {
-    return { round: 1, lives: 3, squad: [], g: { atk: 0, hp: 0 }, up: { casts: 0, line: 0, bait: 0, sonar: 0, cap: 0, net: 0 },
-      phase: 'fish', casts: CASTS, carry: 0, carried: 0, depth: 0, first: true, rewards: null, msg: '' };
+  // 밤 사이 사건: 짝수 번째 보통 밤을 넘긴 뒤 하나씩 만난다 (해역마다 2번)
+  const weakest = S => S.squad.reduce((a, b) => power(a) <= power(b) ? a : b);
+  const strongest = S => S.squad.reduce((a, b) => power(a) >= power(b) ? a : b);
+  const drop = (S, u) => S.squad.splice(S.squad.indexOf(u), 1);
+  const EVENTS = [
+    { id: 'merchant', t: '떠돌이 상인', d: '작은 배가 다가와 흥정을 겁니다. 갑판에는 작살과 낡은 장비가 쌓여 있습니다.', opts: [
+      { t: '선원을 넘긴다', d: '가장 약한 선원을 내주고 모든 선원 공격 +3', ok: S => S.squad.length >= 2,
+        run: S => { const w = weakest(S); drop(S, w); S.g.atk += 3; return DEFS[w.k].name + '을(를) 넘기고 작살을 받았습니다. 모든 선원 공격 +3.'; } },
+      { t: '선체 판자를 판다', d: '선체 -1, 희귀 보상 하나를 무작위로 얻는다', ok: S => S.lives >= 2,
+        run: (S, R) => { S.lives--; const pool = REWARDS.filter(r => r.rare && !(r.max && S.up[r.id] >= r.max)), r = pool[Math.floor(R() * pool.length)]; applyReward(S, r.id); return '선체 -1. <b>' + r.t + '</b>을(를) 얻었습니다: ' + r.d + '.'; } },
+      { t: '지나친다', d: '아무 일도 일어나지 않는다', run: () => '상인은 어깨를 으쓱하고 멀어졌습니다.' }] },
+    { id: 'wreck', t: '난파선', d: '반쯤 잠긴 배가 떠 있습니다. 선창 안쪽에서 무언가 움직입니다.', opts: [
+      { t: '안쪽까지 뒤진다', d: '60%: ★ 생물 하나가 선원이 된다 / 40%: 내일 던지기 -2',
+        run: (S, R, Core) => { if (R() < .6) { const k = ORDER[Math.floor(R() * ORDER.length)]; addCatch(S, k, 2, Core); return '갇혀 있던 <b>★ ' + DEFS[k].name + '</b>이(가) 선원이 됐습니다.'; } S.carry -= 2; return '갑판이 무너져 낚싯대가 깔렸습니다. 내일 던지기 -2.'; } },
+      { t: '겉만 살핀다', d: '내일 던지기 +1', run: S => { S.carry += 1; return '쓸 만한 낚싯줄을 건졌습니다. 내일 던지기 +1.'; } }] },
+    { id: 'storm', t: '폭풍 전선', d: '수평선이 검게 물들고 바람이 거세집니다.', opts: [
+      { t: '돛을 올려 돌파한다', d: '60%: 모든 선원 공격 +3 / 40%: 내일 던지기 -2',
+        run: (S, R) => { if (R() < .6) { S.g.atk += 3; return '폭풍을 뚫고 나온 선원들의 눈빛이 달라졌습니다. 모든 선원 공격 +3.'; } S.carry -= 2; return '돛대가 부러져 하루를 수리에 씁니다. 내일 던지기 -2.'; } },
+      { t: '닻을 내리고 버틴다', d: '모든 선원 체력 +6', run: S => { S.g.hp += 6; return '밤새 배를 붙들고 버텼습니다. 모든 선원 체력 +6.'; } }] },
+    { id: 'mermaid', t: '인어의 거래', d: '뱃전에 턱을 괸 인어가 선원들을 훑어봅니다. "둘을 주면 하나를 키워 줄게."', opts: [
+      { t: '선원 둘을 바친다', d: '가장 약한 선원 둘을 내주고, 가장 강한 선원이 한 등급 오른다', ok: S => S.squad.length >= 3 && strongest(S).lvl < 5,
+        run: S => { const top = strongest(S); for (let i = 0; i < 2; i++) drop(S, S.squad.filter(u => u !== top).reduce((a, b) => power(a) <= power(b) ? a : b)); top.lvl++; return '<b>' + DEFS[top.k].name + '</b>이(가) ' + '★'.repeat(top.lvl - 1) + ' 등급이 됐습니다.'; } },
+      { t: '노래만 듣는다', d: '내일 던지기 +1', run: S => { S.carry += 1; return '노래에 물고기가 몰려듭니다. 내일 던지기 +1.'; } }] },
+    { id: 'lighthouse', t: '외딴 등대', d: '등대지기가 기름이 떨어졌다며 손을 흔듭니다.', opts: [
+      { t: '기름을 나눠 준다', d: '내일 던지기 -1, 대신 줄이 끊어질 확률이 영구히 -4%p',
+        run: S => { S.carry -= 1; S.up.line++; return '등대지기가 질긴 낚싯줄 한 타래를 건넸습니다. 끊어질 확률 -4%p, 내일 던지기 -1.'; } },
+      { t: '인사만 건넨다', d: '모든 선원 체력 +4', run: S => { S.g.hp += 4; return '따뜻한 수프를 얻어먹었습니다. 모든 선원 체력 +4.'; } }] },
+    { id: 'altar', t: '심해의 제단', d: '물 위로 솟은 돌기둥에 따개비 낀 제단이 놓여 있습니다.', opts: [
+      { t: '선체를 바친다', d: '선체 -1, 선원 자리 +1', ok: S => S.lives >= 2 && S.up.cap < 2,
+        run: S => { S.lives--; S.up.cap++; return '배가 삐걱이며 넓어졌습니다. 선체 -1, 선원 자리 +1.'; } },
+      { t: '선원을 바친다', d: '가장 약한 선원을 내주고 모든 선원 체력 +15', ok: S => S.squad.length >= 2,
+        run: S => { const w = weakest(S); drop(S, w); S.g.hp += 15; return DEFS[w.k].name + '이(가) 물속으로 사라지고, 남은 선원들이 단단해졌습니다. 모든 선원 체력 +15.'; } },
+      { t: '지나친다', d: '아무 일도 일어나지 않는다', run: () => '제단은 조용히 물에 잠겼습니다.' }] }
+  ];
+  const eventDue = wonRound => { const i = (wonRound - 1) % 6; return i === 1 || i === 3; };
+  function pickEvent(S, rnd) {
+    let pool = EVENTS.filter(e => !S.evSeen.includes(e.id));
+    if (!pool.length) { S.evSeen = []; pool = EVENTS; }
+    const e = pool[Math.floor(rnd() * pool.length)]; S.evSeen.push(e.id); return e.id;
   }
 
-  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, CARRY, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, setK: k => { K = k; } };
+  // 판을 넘어 남는 것: 진주로 배와 영구 강화를 연다
+  const BOATS = [
+    { id: 'skiff', t: '낡은 어선', d: '특별한 점이 없는 기본 배', cost: 0 },
+    { id: 'lantern', t: '등불선', d: '음파 탐지기를 달고 출항한다. 선체 -1', cost: 12 },
+    { id: 'trawler', t: '그물선', d: '쌍끌이 그물을 달고 출항한다. 매일 던지기 -1', cost: 18 }];
+  const PERKS = [
+    { id: 'crab', t: '단골 꽃게', d: '꽃게 한 마리와 함께 출항한다', cost: 5 },
+    { id: 'hull', t: '덧댄 선체', d: '시작 선체 +1', cost: 10 },
+    { id: 'carry', t: '넓은 미끼통', d: '던지기 이월 한도 +1 (3회)', cost: 15 }];
+  const newMeta = () => ({ pearls: 0, best: 0, wins: 0, runs: 0, own: ['skiff'], boat: 'skiff' });
+  // 넘긴 밤 1개당 진주 1, 보스 1마리당 +3, 완주 +10
+  function pearls(S, won) { const cleared = won ? TOTAL : S.round - 1; return cleared + 3 * Math.floor(cleared / 6) + (won ? 10 : 0); }
+
+  function fresh(meta) {
+    meta = meta || newMeta();
+    const has = id => meta.own.includes(id), boat = has(meta.boat) ? meta.boat : 'skiff';
+    const S = { round: 1, lives: 3 + (has('hull') ? 1 : 0) - (boat === 'lantern' ? 1 : 0), squad: has('crab') ? [{ k: 'crab', lvl: 1 }] : [], g: { atk: 0, hp: 0 },
+      up: { casts: boat === 'trawler' ? -1 : 0, line: 0, bait: 0, sonar: boat === 'lantern' ? 1 : 0, cap: 0, net: boat === 'trawler' ? 1 : 0 },
+      boat, carryMax: CARRY + (has('carry') ? 1 : 0), phase: 'fish', carry: 0, carried: 0, depth: 0, first: true, rewards: null, evSeen: [], event: null, paid: false, msg: '' };
+    S.casts = casts(S); return S;
+  }
+
+  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, CARRY, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, EVENTS, eventDue, pickEvent, BOATS, PERKS, newMeta, pearls, setK: k => { K = k; } };
   if (typeof module !== 'undefined') module.exports = API; else window.AB = API;
 })();

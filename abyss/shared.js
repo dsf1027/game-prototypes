@@ -101,12 +101,14 @@
       const spd = () => opt.speed ? opt.speed() : 1;
       const mid = c => { const r = c.getBoundingClientRect(), b = bf.getBoundingClientRect(); return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2 }; };
       const finish = res => {
+        if (opt.on) opt.on({ t: 'end', res });
         const b = document.createElement('div'); b.className = 'banner ' + res; b.textContent = res === 'win' ? (opt.win || '승리') : (opt.lose || '패배');
         bf.appendChild(b); setTimeout(() => resolve(res), 1300);
       };
       if (!s.a.length) { setTimeout(() => finish('lose'), 700); return; }
       const apply = ev => {
         for (const e of ev) {
+          if (opt.on) opt.on(e);
           const c = q(e.id); if (!c) continue;
           if (e.t === 'atk') {
             const t = q(e.to[0]); if (!t || still) continue;
