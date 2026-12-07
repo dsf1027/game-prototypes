@@ -119,23 +119,14 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .splash::before{left:-4px;--dx:-16px}.splash::after{right:-4px;--dx:16px}
 @keyframes splash{to{transform:scale(5,2.6);opacity:0}}
 @keyframes drop{to{transform:translate(var(--dx),-26px);opacity:0}}
-.rg{position:absolute;left:10px;right:10px;top:36px;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 8px;align-items:center;font-size:11px;padding:7px 10px;border-radius:6px;background:rgba(3,13,24,.72);color:var(--foam)}
-.rgT,.rgP{position:relative;height:12px;border-radius:6px;overflow:hidden}
-.rgT{background:linear-gradient(90deg,#2f9e6b 0 55%,#e0b23a 55% 85%,#d8452f 85%)}
-.rgT i{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1.5px #031018;border-radius:2px}
-.rgP{background:rgba(255,255,255,.16)}
-.rgP i{position:absolute;left:0;top:0;bottom:0;background:var(--lamp);border-radius:6px}
-.rg.strug{box-shadow:0 0 0 2px var(--danger);animation:taut .1s linear infinite}
-.rg em{grid-column:1/3;font-style:normal;text-align:center;font-size:12px;min-height:1.3em}
-.rg.strug em{color:#ff9d8a;font-weight:700}
-.dial{position:absolute;right:10px;top:112px;width:112px;height:112px;z-index:6;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.dial{flex:none;width:112px;height:112px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
 .dial.on{cursor:grabbing}
 .dial .ring{animation:pulse 1.2s ease-in-out infinite}
 .dial.on .ring{animation:none;opacity:0}
 @keyframes pulse{50%{opacity:.25}}
 .autoBtn{position:absolute;right:8px;top:6px;z-index:7;font-size:11.5px;padding:2px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(3,13,24,.6);color:var(--foam);cursor:pointer;min-height:0;width:auto}
 .autoBtn.on{background:var(--lamp);color:#031018;border-color:var(--lamp);font-weight:700}
-.reelHint{flex:1;font-size:13px;padding:10px 12px;border:1px dashed var(--rule);border-radius:6px;opacity:.9}
+.reelHint{flex:1;min-width:0;align-self:center;font-size:13px;padding:10px 12px;border:1px dashed var(--rule);border-radius:6px;opacity:.9}
 .reelHint b{display:block;font-family:var(--display);font-size:16px;color:var(--lamp)}
 .catch{position:absolute;left:0;top:0;line-height:1;margin:-.5em 0 0 -.5em;z-index:4;pointer-events:none}
 .toast{position:absolute;left:50%;top:22%;font-family:var(--display);font-weight:700;font-size:32px;color:var(--lamp);z-index:6;pointer-events:none;
@@ -534,21 +525,19 @@ function fly(d, icon) {
   Rig.reel(dur * .8); setTimeout(() => splash(n), dur * .79);
   return el.animate(frames, { duration: dur, easing: 'linear' }).finished.then(() => { el.remove(); sc.style.removeProperty('--rt'); Rig.reel(0); });
 }
-// 직접 릴 감기: 옆의 릴 손잡이를 잡고 시계 방향으로 돌리면 감긴다. 빨리 돌릴수록 장력이 오르고, 버둥거릴 때 돌리면 줄이 터진다
+// 직접 릴 감기: 옆의 릴 손잡이를 잡고 시계 방향으로 돌리면 감긴다. 게이지도 실패도 없고, 물고기가 버둥거릴 때는 덜 감긴다
 function reelGame(d, icon) {
   return new Promise(done => {
-    const sc = $('.scene'), fp = $('.fp'), ln = $('.line'), ctrl = $('#ctrl'), box = document.createElement('div'), dial = document.createElement('div');
-    box.className = 'rg'; box.innerHTML = '<span>장력</span><div class="rgT"><i></i></div><span>남은 줄</span><div class="rgP"><i></i></div><em></em>'; fp.appendChild(box);
+    const sc = $('.scene'), fp = $('.fp'), ln = $('.line'), ctrl = $('#ctrl'), dial = document.createElement('div');
     dial.className = 'dial'; dial.setAttribute('role', 'img'); dial.setAttribute('aria-label', '릴 손잡이');
     dial.innerHTML = '<svg viewBox="-56 -56 112 112" width="112" height="112"><circle r="50" fill="#39424a" stroke="#161b1f" stroke-width="3"/><circle class="ring" r="53" fill="none" stroke="#f3b35a" stroke-width="3"/>' +
       '<circle r="38" fill="#b9c0c6" stroke="#4d555c" stroke-width="2"/><circle r="26" fill="#e6dfa6" stroke="#8d8a5c" stroke-width="1.5"/><circle r="18" fill="none" stroke="#b9b278"/><circle r="10" fill="none" stroke="#b9b278"/>' +
       '<g class="arm"><path d="M-30 0H30" stroke="#59626a" stroke-width="4" stroke-linecap="round"/><path d="M0 0L36 0" stroke="#dfe5e8" stroke-width="7" stroke-linecap="round"/><circle r="6" fill="#59626a"/><circle cx="38" r="13" fill="#c5362b" stroke="#7d1f18" stroke-width="2"/><circle cx="35" cy="-4" r="4" fill="rgba(255,255,255,.35)"/></g>' +
       '<path d="M-8 -45a46 46 0 0 1 22 2l-5 -6m5 6l-7 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>';
-    fp.appendChild(dial);
-    ctrl.innerHTML = '<div class="reelHint"><b>릴 손잡이를 돌리세요</b>오른쪽 릴의 빨간 손잡이를 잡고 시계 방향으로 돌립니다. 버둥거릴 때는 멈추세요. (스페이스 키를 누르고 있어도 감깁니다)</div>';
-    const needle = box.querySelector('.rgT i'), bar = box.querySelector('.rgP i'), tip = box.querySelector('em'), arm = dial.querySelector('.arm');
-    let grab = false, key = false, a0 = 0, ang = -.6, pend = 0, p = 0, ten = .12, strug = 0, next = 1 + R() * .8, clean = true, last = performance.now(), click = 0, over = false, spd = 0;
-    const ease = 1 - Math.min(.3, .06 * S.up.line), need = 2.5 + .6 * d;        // 다 감는 데 필요한 바퀴 수. 튼튼한 줄은 장력이 덜 오른다
+    ctrl.innerHTML = '<div class="reelHint"><b>릴 손잡이를 돌리세요</b>빨간 손잡이를 잡고 시계 방향으로 돌리면 물고기가 끌려옵니다. (스페이스 키를 누르고 있어도 감깁니다)</div>'; ctrl.appendChild(dial);
+    const arm = dial.querySelector('.arm');
+    let grab = false, key = false, a0 = 0, ang = -.6, pend = 0, p = 0, strug = 0, next = 1 + R() * .8, last = performance.now(), click = 0, over = false, spd = 0;
+    const need = 2.5 + .6 * d;        // 다 감는 데 필요한 바퀴 수
     const angle = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
     const pd = e => { grab = true; a0 = angle(e); ang = a0; dial.classList.add('on'); try { dial.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); };
     const pm = e => { if (!grab) return; const a = angle(e); let da = a - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; a0 = a; ang = a; if (da > 0) pend += da / (2 * Math.PI); };
@@ -559,14 +548,13 @@ function reelGame(d, icon) {
     ln.style.transition = 'none'; Rig.mstart(); $('#skyNote').textContent = '릴을 시계 방향으로 돌리세요';
     function end(ok) {
       over = true; removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', bl);
-      box.remove(); dial.remove(); ln.style.transition = ''; ctrl.innerHTML = '';
+      dial.remove(); ln.style.transition = ''; ctrl.innerHTML = '';
       sc.classList.add('idle'); sc.style.setProperty('--d', 0);
-      if (!ok) { Rig.mend(); Rig.snap(); shake($('.sea')); toast('뚝!'); Sfx.play('snap'); return setTimeout(() => done({ ok: false }), 650); }
       // 수면을 뚫고 튀어 올라 내 손으로 날아온다
       const n = Rig.near(), w = fp.clientWidth, h = fp.clientHeight, el = document.createElement('span'), at = (x, y, z, r) => 'translate(' + x + 'px,' + y + 'px) scale(' + z + ') rotate(' + r + 'deg)';
       el.className = 'catch'; el.textContent = icon; el.style.fontSize = (24 + d * 3) + 'px'; fp.appendChild(el); splash(n); Rig.mend(); Rig.reel(0);
       el.animate([{ transform: at(n[0], n[1] - 10, .9, -20) }, { transform: at(n[0] + 8, n[1] - 95, 1.7, 25), offset: .5 }, { transform: at(w * .52, h - 30, 2.5, -15), offset: .88 }, { transform: at(w * .52, h + 10, 2.7, -20), opacity: 0 }], { duration: 520, easing: 'linear' })
-        .finished.then(() => { el.remove(); done({ ok: true, clean }); });
+        .finished.then(() => { el.remove(); done({ ok: true }); });
     }
     function frame(now) {
       if (over) return; if (!fp.isConnected) return done({ ok: false, gone: true });
@@ -575,15 +563,12 @@ function reelGame(d, icon) {
       const s = strug > 0;
       if (key && !grab) { pend += dt * 1.6; ang += dt * 1.6 * 2 * Math.PI; }
       const turns = Math.min(pend, dt * 6); pend = 0; spd += (turns / dt - spd) * Math.min(1, dt * 12);
-      p += turns / need * (s ? .45 : 1); ten += turns * (s ? 1.6 : .42) * ease - dt * .75; if (turns === 0) p -= dt * (s ? .12 : .03);
-      if (s && turns === 0) ten += dt * .12;
+      p += turns / need * (s ? .45 : 1); if (turns === 0) p -= dt * (s ? .1 : .02);
       if (turns > 0 && (click -= turns) <= 0) { click = .16; Sfx.play('tick'); }
-      p = Math.max(0, p); ten = Math.max(0, ten); if (ten > .85) clean = false;
+      p = Math.max(0, p);
       arm.setAttribute('transform', 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + ')');
-      needle.style.left = Math.min(100, ten * 100) + '%'; bar.style.width = (100 - Math.min(1, p) * 100) + '%'; box.classList.toggle('strug', s);
-      tip.textContent = s ? '버둥거립니다! 멈추세요' : ten > .85 ? '줄이 터지기 직전입니다. 천천히' : spd > .3 ? '감는 중…' : '릴 손잡이를 시계 방향으로 돌리세요';
-      sc.style.setProperty('--d', d * (1 - Math.min(1, p))); Rig.mset(Math.min(1, p), spd > .3, s, Math.min(1, ten));
-      if (ten >= 1) return end(false); if (p >= 1) return end(true);
+      sc.style.setProperty('--d', d * (1 - Math.min(1, p))); Rig.mset(Math.min(1, p), spd > .3, s, Math.min(1, spd / 3 + (s ? .35 : .1)));
+      if (p >= 1) return end(true);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -624,11 +609,10 @@ async function act(a) {
     let rr = { ok: true };
     if (still || autoReel) { await fly(S.depth, d.icon); rr.auto = true; } else rr = await reelGame(S.depth, d.icon);
     if (rr.gone) { busy = false; return; }
-    if (!rr.ok) { S.msg = '<b>줄이 터졌습니다!</b> 너무 세게 감아서 ' + d.name + '을(를) 놓쳤습니다. 버둥거릴 때는 멈추고, 평소에도 너무 빨리 돌리지 마세요.'; endCast(); busy = false; render(); return; }
-    const big = R() * 100 < AB.big(S) + (rr.clean ? 10 : 0), twin = R() * 100 < AB.net(S);
+    const big = R() * 100 < AB.big(S), twin = R() * 100 < AB.net(S);
     let res = AB.addCatch(S, k, big ? 2 : 1, Core);
     if (twin) res = AB.addCatch(S, k, 1, Core);
-    S.msg = (big ? '<b>대물입니다!</b> ★ ' : rr.clean ? '깔끔하게 감았습니다(대물 확률 +10%). ' : '') + '<b>' + d.icon + ' ' + d.name + '</b>' + (twin ? ' 두 마리' : '') + '이(가) 선원이 됐습니다. ' + d.role + '.' +
+    S.msg = (big ? '<b>대물입니다!</b> ★ ' : '') + '<b>' + d.icon + ' ' + d.name + '</b>' + (twin ? ' 두 마리' : '') + '이(가) 선원이 됐습니다. ' + d.role + '.' +
       (res.merges ? ' 같은 생물 3마리가 합쳐져 <b>' + '★'.repeat(res.unit.lvl - 1) + '</b> 등급이 됐습니다.' : '') +
       (res.swapped ? ' 자리가 없어 가장 약한 <b>' + DEFS[res.swapped.k].name + '</b>을(를) 식량으로 썼습니다(전체 체력 +3).' : res.overflow ? ' 자리가 없고 더 약해서 식량으로 썼습니다(전체 체력 +3).' : '');
     if (res.unit) freshKey = [res.unit.k, res.unit.lvl];
