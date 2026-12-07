@@ -65,10 +65,10 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 /* 바닷속 장면: 하늘과 배, 수심 6칸, 낚싯줄 */
 .sea{border:1px solid var(--rule);border-radius:6px;overflow:hidden;position:relative}
 .scene{position:relative;--lx:30%;--d:0;overflow:hidden}
-.sky{height:90px;position:relative;background:linear-gradient(#5fa8d6,#bfe3ee);overflow:hidden}
+.sky{height:200px;position:relative;background:linear-gradient(#5fa8d6,#bfe3ee);overflow:hidden}
 .s1 .sky{background:linear-gradient(#2c3a4c,#6b7f8e)}
 .s2 .sky{background:radial-gradient(1px 1px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 62% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 84% 44%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 44% 52%,#fff 50%,transparent 51%),linear-gradient(#0b1030,#3a2f5c)}
-#skyNote{position:absolute;right:10px;top:6px;font-size:12px;max-width:62%;text-align:right;color:#06202e;background:rgba(255,255,255,.55);padding:2px 8px;border-radius:10px;z-index:2}
+#skyNote{position:absolute;left:8px;top:6px;font-size:11.5px;max-width:58%;text-align:left;color:#06202e;background:rgba(255,255,255,.55);padding:2px 8px;border-radius:10px;z-index:4}
 .s1 #skyNote,.s2 #skyNote{color:var(--foam);background:rgba(3,13,24,.55)}
 .sun{position:absolute;right:16%;top:34px;width:34px;height:34px;border-radius:50%;background:#fff3c4;box-shadow:0 0 30px 10px rgba(255,240,180,.7)}
 .s1 .sun{display:none}.s2 .sun{background:#e9ecf5;box-shadow:0 0 22px 6px rgba(220,225,255,.45);width:26px;height:26px}
@@ -80,9 +80,19 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .rain{position:absolute;inset:0;display:none;background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(220,235,245,.35) 9px 10px);background-size:60px 60px;animation:rain .35s linear infinite}
 .s1 .rain{display:block}
 @keyframes rain{to{background-position:-18px 60px}}
-.boat{position:absolute;left:calc(var(--lx) - 93px);top:40px;width:96px;height:56px;animation:bob 3.2s ease-in-out infinite;transform-origin:60% 90%;z-index:2}
-.s1 .boat{animation-duration:1.5s}
-@keyframes bob{50%{transform:translateY(2px) rotate(-1.6deg)}}
+.far{position:absolute;left:0;right:0;top:84px;bottom:0;background:linear-gradient(#a9dfe2,#3aa3ad 45%,#1f8796);overflow:hidden}
+.s1 .far{background:linear-gradient(#5d7480,#2f6f7c 50%,#1f8796)}
+.s2 .far{background:linear-gradient(#2b3168,#1d5a78 55%,#1f8796)}
+.far::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(rgba(255,255,255,.22) 0 1px,transparent 1px 7px,rgba(255,255,255,.12) 7px 8px,transparent 8px 19px);
+  -webkit-mask-image:radial-gradient(70% 90% at 50% 0,#000 20%,transparent 75%);mask-image:radial-gradient(70% 90% at 50% 0,#000 20%,transparent 75%);animation:shim 2.4s linear infinite}
+.s1 .far::before{animation-duration:1s}
+@keyframes shim{to{background-position-y:19px}}
+.far::after{content:"";position:absolute;right:16%;top:0;width:60px;margin-right:-13px;height:70px;background:linear-gradient(rgba(255,243,196,.55),transparent);filter:blur(4px)}
+.s1 .far::after{display:none}.s2 .far::after{width:44px;opacity:.6}
+.rig{position:absolute;left:0;top:0;width:100%;height:200px;z-index:3;pointer-events:none;overflow:hidden}
+.ripple{position:absolute;left:var(--lx);top:189px;width:26px;height:8px;margin:-4px 0 0 -13px;border:1.5px solid rgba(255,255,255,.7);border-radius:50%;z-index:3;pointer-events:none;animation:ripple 1.8s ease-out infinite}
+.scene.idle .ripple{display:none}
+@keyframes ripple{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
 .wave{position:absolute;left:0;right:0;bottom:-1px;height:9px;z-index:3;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='9'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V9 H0Z' fill='%231f8796'/%3E%3C/svg%3E") repeat-x;animation:drift 3.5s linear infinite}
 .s1 .wave{animation-duration:1.2s}
@@ -115,10 +125,10 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .s1 .ray,.s2 .ray{opacity:.35}
 @keyframes sway{to{transform:skewX(-10deg) translateX(14px)}}
 .floor{position:absolute;left:0;right:0;bottom:0;height:16px;pointer-events:none;background:radial-gradient(40px 14px at 12% 100%,#01060c 70%,transparent 72%),radial-gradient(70px 18px at 38% 100%,#01060c 70%,transparent 72%),radial-gradient(50px 12px at 70% 100%,#01060c 70%,transparent 72%),radial-gradient(60px 16px at 92% 100%,#01060c 70%,transparent 72%)}
-.line{position:absolute;left:var(--lx);top:45px;width:1.5px;background:rgba(240,246,242,.9);height:calc(10px + var(--d) * 70px);transform-origin:top;z-index:4;pointer-events:none;
+.line{position:absolute;left:var(--lx);top:186px;width:1.5px;background:rgba(240,246,242,.9);height:calc(var(--d) * 70px - 21px);transform-origin:top;z-index:4;pointer-events:none;
   transition:height .5s cubic-bezier(.3,.7,.3,1);animation:linesway 2.6s ease-in-out infinite alternate}
 @keyframes linesway{from{transform:rotate(-.5deg)}to{transform:rotate(.5deg)}}
-.line::before{content:"";position:absolute;left:-3px;top:42px;width:7px;height:9px;border-radius:50% 50% 45% 45%;background:linear-gradient(#ff5d4d 50%,#fff 50%);opacity:0;transition:opacity .2s}
+.line::before{content:"";position:absolute;left:-3.5px;top:-6px;width:8px;height:11px;border-radius:50% 50% 45% 45%;background:linear-gradient(#ff5d4d 50%,#fff 50%);opacity:0;transition:opacity .2s}
 .scene:not(.idle) .line::before{opacity:1}
 .line::after{content:"";position:absolute;left:-6px;bottom:-11px;width:13px;height:13px;border:2px solid #d9dde0;border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(45deg)}
 .scene.idle .line{height:0;opacity:0;transition:height var(--rt,.45s) ease-in,opacity .1s var(--rt,.45s)}
@@ -127,7 +137,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .linebit{position:absolute;left:var(--lx);width:1.5px;height:34px;background:var(--danger);z-index:4;pointer-events:none;animation:fall .6s ease-in forwards}
 .linebit::after{content:"";position:absolute;left:-6px;bottom:-11px;width:13px;height:13px;border:2px solid #d9dde0;border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(45deg)}
 @keyframes fall{to{transform:translate(8px,90px) rotate(25deg);opacity:0}}
-.splash{position:absolute;left:var(--lx);top:86px;width:10px;height:6px;margin-left:-5px;border:2px solid rgba(255,255,255,.9);border-radius:50%;z-index:5;pointer-events:none;animation:splash .55s ease-out forwards}
+.splash{position:absolute;left:var(--lx);top:184px;width:10px;height:6px;margin-left:-5px;border:2px solid rgba(255,255,255,.9);border-radius:50%;z-index:5;pointer-events:none;animation:splash .55s ease-out forwards}
 .splash::before,.splash::after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:#fff;animation:drop .5s ease-out forwards}
 .splash::before{left:-4px;--dx:-14px}.splash::after{right:-4px;--dx:14px}
 @keyframes splash{to{transform:scale(4.5,2.4);opacity:0}}
@@ -264,6 +274,59 @@ const safe = () => S.first && S.up.sonar > 0;
 const rk = d => AB.risk(d, S, safe());
 const fm = m => m.toLocaleString('ko-KR') + 'm';
 
+// 1인칭 낚싯대: 내 손, 낚싯대, 릴을 화면 앞쪽에 그리고 매 프레임 휘어짐과 릴 회전을 계산한다
+const Rig = (() => {
+  let svg, W = 0, raf = 0, last = 0, bend = 0, vel = 0, target = 0, ang = 0, spin = 0, spinTo = 0, cast = false, wob = 0, t = 0;
+  const H = 200, q = (a, b, c, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * c;
+  function mount() {
+    svg = $('.rig'); if (!svg) return; W = svg.clientWidth || 500; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.innerHTML = '<path d="M' + (W * .5) + ' ' + (H + 2) + ' L' + (W + 2) + ' 118 V' + (H + 2) + 'Z" fill="#6b3f22"/><path d="M' + (W * .5) + ' ' + (H + 1) + ' L' + (W + 2) + ' 117" stroke="#e9d8b4" stroke-width="3"/>' +
+      '<path class="fl" fill="none" stroke="rgba(240,246,242,.9)" stroke-width="1.2"/><path class="hk" fill="none" stroke="#d9dde0" stroke-width="1.8"/>' +
+      '<path class="a2" fill="none" stroke="#c98f2b" stroke-width="19" stroke-linecap="round"/>' +
+      '<path class="rd" fill="none" stroke="#2a2019" stroke-width="2.4" stroke-linecap="round"/><path class="rb" fill="none" stroke="#3a2a1c" stroke-width="5.5" stroke-linecap="round"/><path class="gr" fill="none" stroke="#1b1512" stroke-width="9" stroke-linecap="round"/>' +
+      '<g class="gd" fill="none" stroke="#c9ced2" stroke-width="1.3"><circle r="2.6"/><circle r="2.2"/><circle r="1.8"/></g>' +
+      '<g class="rl"><path class="ft" stroke="#555d63" stroke-width="5" stroke-linecap="round"/><circle class="bd" r="17" fill="#39424a" stroke="#161b1f" stroke-width="2"/><circle class="sp" r="11" fill="#e6efe8" stroke="#9aa5ab" stroke-width="1.5"/>' +
+      '<path class="sk" stroke="#9aa5ab" stroke-width="1.5"/><path class="hd" stroke="#c9ced2" stroke-width="4" stroke-linecap="round"/><circle class="kn" r="5.5" fill="#1b1512"/></g>' +
+      '<path class="a1" fill="none" stroke="#e0a43a" stroke-width="20" stroke-linecap="round"/><ellipse class="h1" rx="11" ry="8" fill="#f2c9a0"/><circle class="h2" r="8.5" fill="#f2c9a0"/>';
+    draw();
+    if (!still && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+  }
+  function loop(now) {
+    if (!svg || !svg.isConnected) { raf = 0; return; }
+    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    vel += ((target - bend) * 90 - vel * 9) * dt; bend += vel * dt;
+    spin += (spinTo - spin) * Math.min(1, dt * 10); ang += spin * dt; wob = Math.max(0, wob - dt * 2.5);
+    draw(); raf = requestAnimationFrame(loop);
+  }
+  function draw() {
+    if (!svg) return;
+    const lx = W * .3, sh = (spinTo > 0 ? Math.sin(t * 46) * .05 : 0) + Math.sin(t * 30) * wob * .08, b = bend + sh, bob = Math.sin(t * 1.6) * 2;
+    const bx = W - 34, by = H - 12 + bob, tx0 = lx + 34, ty0 = 26 + bob, cx = (bx + tx0) / 2 - 10, cy = (by + ty0) / 2 - 14;
+    const tx = tx0 - 16 * b, ty = ty0 + 62 * b;                       // 휘어지면 초리가 찌 쪽으로 내려온다
+    const P = u => [q(bx, cx, tx, u), q(by, cy, ty, u)], sub = u => { const m = P(u), c = [bx + (cx - bx) * u, by + (cy - by) * u]; return 'M' + bx + ' ' + by + ' Q' + c[0] + ' ' + c[1] + ' ' + m[0] + ' ' + m[1]; };
+    const set = (c, a) => { const e = svg.querySelector('.' + c); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    set('rd', { d: 'M' + bx + ' ' + by + ' Q' + cx + ' ' + cy + ' ' + tx + ' ' + ty }); set('rb', { d: sub(.42) }); set('gr', { d: sub(.2) });
+    [.5, .74, 1].forEach((u, i) => { const m = P(u); const c = svg.querySelectorAll('.gd circle')[i]; c.setAttribute('cx', m[0]); c.setAttribute('cy', m[1] + 3); });
+    const seat = P(.23), rx = seat[0] - 15, ry = seat[1] + 17, kx = rx + Math.cos(ang) * 14, ky = ry + Math.sin(ang) * 14, g = P(.09);
+    set('ft', { d: 'M' + seat[0] + ' ' + seat[1] + ' L' + rx + ' ' + ry }); set('bd', { cx: rx, cy: ry }); set('sp', { cx: rx, cy: ry });
+    set('sk', { d: 'M' + (rx - Math.cos(ang * .7) * 10) + ' ' + (ry - Math.sin(ang * .7) * 10) + ' L' + (rx + Math.cos(ang * .7) * 10) + ' ' + (ry + Math.sin(ang * .7) * 10) });
+    set('hd', { d: 'M' + rx + ' ' + ry + ' L' + kx + ' ' + ky }); set('kn', { cx: kx, cy: ky });
+    set('a2', { d: 'M' + (W - 150) + ' ' + (H + 30) + ' L' + (kx - 3) + ' ' + (ky + 9) }); set('h2', { cx: kx - 1, cy: ky + 2 });
+    set('a1', { d: 'M' + (W + 8) + ' ' + (H + 34) + ' L' + (g[0] + 8) + ' ' + (g[1] + 8) }); set('h1', { cx: g[0], cy: g[1], transform: 'rotate(-38 ' + g[0] + ' ' + g[1] + ')' });
+    if (cast) { set('fl', { d: 'M' + tx + ' ' + (ty + 3) + ' L' + lx + ' 184' }); set('hk', { d: '' }); }
+    else { const hx = tx + Math.sin(t * 2.2) * 5, hy = ty + 56; set('fl', { d: 'M' + tx + ' ' + (ty + 3) + ' L' + hx + ' ' + hy }); set('hk', { d: 'M' + hx + ' ' + hy + ' v6 a4 4 0 0 1 -8 0' }); }
+  }
+  return {
+    mount, redraw() { if (svg && svg.isConnected) mount(); },
+    set(d) { cast = d > 0; if (spinTo <= 0 || !cast) target = cast ? .12 + .07 * d : 0; if (still) { bend = target; draw(); } },
+    whip() { vel = -7; spin = -26; },                                  // 던지기: 뒤로 젖혔다 앞으로, 릴이 풀린다
+    pay() { spin = -20; },                                             // 더 내리기: 줄이 풀린다
+    tug() { vel += 5; wob = 1; },                                      // 입질: 초리가 툭 내려간다
+    reel(on) { spinTo = on ? 17 : 0; if (on) target = .95; else { target = 0; vel = -5; } },   // 감기: 손잡이가 돌고 대가 크게 휜다
+    snap() { cast = false; target = 0; vel = -11; wob = 1; }           // 끊김: 대가 튕겨 오른다
+  };
+})();
+addEventListener('resize', () => Rig.redraw());
 function mountSea() {
   const bands = DEPTHS.slice(1).map((z, i) => {
     const d = i + 1, c = DEFS[S.today[d]];
@@ -274,14 +337,9 @@ function mountSea() {
   }).join('');
   let extra = '<i class="ray" style="left:12%"></i><i class="ray" style="left:38%;animation-delay:-3s;width:40px"></i><i class="ray" style="left:66%;animation-delay:-5s"></i><i class="floor"></i>';
   for (let i = 0; i < 9; i++) extra += '<span class="bub" style="left:' + (6 + R() * 50) + '%;animation-duration:' + (5 + R() * 6).toFixed(1) + 's;animation-delay:-' + (R() * 8).toFixed(1) + 's;width:' + (4 + R() * 5 | 0) + 'px;height:' + (4 + R() * 5 | 0) + 'px"></span>';
-  const boat = '<svg class="boat" viewBox="0 0 120 70" aria-hidden="true">' +
-    '<path d="M58 34 L116 6" stroke="#3a2a1c" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
-    '<circle cx="50" cy="20" r="6" fill="#f2c9a0"/><path d="M43 18 Q50 8 58 17 L57 20 L43 20Z" fill="#c0392b"/>' +
-    '<path d="M42 48 L44 30 Q50 24 56 30 L60 36 L56 40 L56 48Z" fill="#e0a43a"/>' +
-    '<path d="M6 46 H106 L94 66 H22Z" fill="#6b3f22" stroke="#2a180c" stroke-width="1.5"/><path d="M10 50 H102" stroke="#e9d8b4" stroke-width="2"/>' +
-    '<path d="M70 46 V30 H88 V46" fill="#8a5a34" stroke="#2a180c" stroke-width="1.2"/><circle cx="79" cy="38" r="3.5" fill="#f3b35a"/><circle cx="79" cy="38" r="8" fill="#f3b35a" opacity=".25"/></svg>';
-  $('#stage').innerHTML = '<div class="sea"><div class="scene idle s' + N().si + '"><div class="sky"><i class="sun"></i><i class="cloud"></i><i class="cloud c2"></i><i class="rain"></i><span id="skyNote"></span>' + boat + '<div class="wave"></div></div>' +
-    '<ul class="zones">' + bands + extra + '</ul><span class="line"></span></div><div class="ctrl" id="ctrl"></div></div>';
+  $('#stage').innerHTML = '<div class="sea"><div class="scene idle s' + N().si + '"><div class="sky"><i class="sun"></i><i class="cloud"></i><i class="cloud c2"></i><div class="far"></div><i class="rain"></i><span id="skyNote"></span><div class="wave"></div></div>' +
+    '<ul class="zones">' + bands + extra + '</ul><span class="line"></span><i class="ripple"></i><svg class="rig" aria-hidden="true"></svg></div><div class="ctrl" id="ctrl"></div></div>';
+  Rig.mount();
   updateSea();
 }
 function updateSea() {
@@ -294,6 +352,7 @@ function updateSea() {
     li.querySelector('.risk').innerHTML = d === 1 ? '<b class="safe">안전</b>' : '끊어질 확률<b' + (r === 0 ? ' class="safe"' : '') + '>' + r + '%</b>';
   });
   $('.line').classList.toggle('taut', S.depth > 0);
+  Rig.set(S.depth);
   $('#skyNote').textContent = safe() ? '음파 탐지기 작동: 이번 던지기는 끊어지지 않습니다' : '오늘 무는 생물입니다. 내려갈 때마다 줄이 끊어질 수 있습니다';
   const can = S.phase === 'fish' && !busy;
   let ctrl;
@@ -439,27 +498,27 @@ function endRun(won) {
   saveMeta();
 }
 function endCast() { S.depth = 0; S.casts--; S.first = false; if (S.casts <= 0) S.msg += ' 던지기를 다 썼습니다. <b>밤을 맞는다</b>를 누르세요.'; }
-function bite(d) { Sfx.play('bite'); if (still) return; const ln = $('.line'); if (ln) ln.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(2.2deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1deg)' }, { transform: 'rotate(0)' }], { duration: 420 }); }
+function bite(d) { Sfx.play('bite'); if (still) return; Rig.tug(); const ln = $('.line'); if (ln) ln.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(2.2deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1deg)' }, { transform: 'rotate(0)' }], { duration: 420 }); }
 function shake(el) { if (!still && el) el.animate([{ transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 380 }); }
 function splash() { const sc = $('.scene'); if (!sc || still) return; const el = document.createElement('i'); el.className = 'splash'; sc.appendChild(el); setTimeout(() => el.remove(), 600); }
 // 끌어올리기: 걸린 물고기가 버둥거리며 줄과 함께 수면으로 올라와 물을 튀기고 배로 들어간다
 function fly(d, icon) {
   if (still) return Promise.resolve();
   const sc = $('.scene'), fish = sc.querySelector('.band[data-d="' + d + '"] .fish.main'), el = document.createElement('span');
-  const y0 = 90 + (d - .5) * 70 - 14, dur = 480 + d * 150, frames = [], n = 6 + d;
+  const y0 = 200 + (d - .5) * 70 - 14, dur = 900 + d * 220, frames = [], n = 6 + d;
   if (fish) fish.style.visibility = 'hidden';
   el.className = 'catch'; el.textContent = icon; el.style.fontSize = (26 + d * 3) + 'px'; sc.appendChild(el);
-  for (let i = 0; i <= n; i++) frames.push({ transform: 'translateY(' + (y0 - (y0 - 78) * i / n) + 'px) rotate(' + (i % 2 ? 18 : -18) + 'deg)', offset: .8 * i / n });
-  frames.push({ transform: 'translate(-34px,34px) rotate(-70deg) scale(.55)', offset: .93 }, { transform: 'translate(-52px,56px) rotate(-90deg) scale(.4)', opacity: .2, offset: 1 });
+  for (let i = 0; i <= n; i++) frames.push({ transform: 'translateY(' + (y0 - (y0 - 178) * i / n) + 'px) rotate(' + (i % 2 ? 18 : -18) + 'deg)', offset: .8 * i / n });
+  frames.push({ transform: 'translate(26px,96px) rotate(24deg) scale(1.9)', offset: .9 }, { transform: 'translate(70px,150px) rotate(40deg) scale(2.6)', opacity: 0, offset: 1 });   // 물 밖으로 튀어 올라 내 쪽으로 날아온다
   sc.style.setProperty('--rt', (dur * .8) + 'ms'); sc.classList.add('idle'); sc.style.setProperty('--d', 0);
-  setTimeout(splash, dur * .78);
-  return el.animate(frames, { duration: dur, easing: 'linear' }).finished.then(() => { el.remove(); sc.style.removeProperty('--rt'); });
+  Rig.reel(true); setTimeout(splash, dur * .78);
+  return el.animate(frames, { duration: dur, easing: 'linear' }).finished.then(() => { el.remove(); sc.style.removeProperty('--rt'); Rig.reel(false); });
 }
 function toast(t) { const z = $('.scene'); if (!z) return; const el = document.createElement('span'); el.className = 'toast'; el.textContent = t; z.appendChild(el); setTimeout(() => el.remove(), 1150); }
 
 async function act(a) {
   if (busy || S.phase !== 'fish') return;
-  if (a === 'cast' && S.depth === 0 && S.casts > 0) { Sfx.play('cast'); S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); setTimeout(splash, 170); setTimeout(() => bite(1), 520); }
+  if (a === 'cast' && S.depth === 0 && S.casts > 0) { Sfx.play('cast'); S.depth = 1; S.msg = '줄이 10m에 닿았습니다. 여기서 올릴까요, 더 내릴까요?'; render(); Rig.whip(); setTimeout(splash, 260); setTimeout(() => bite(1), 620); }
   else if (a === 'deeper' && S.depth > 0 && S.depth < 6) {
     const nd = S.depth + 1;
     busy = true;
@@ -469,18 +528,18 @@ async function act(a) {
       if (!still) {
         // 줄이 다음 수심으로 내려가다 팽팽해지고, 끊어진 아래쪽은 가라앉고 물고기는 달아난다
         const sc = $('.scene'), flee = sc.querySelector('.band[data-d="' + nd + '"] .fish.main'), was = sc.querySelector('.band[data-d="' + S.depth + '"] .fish.main');
-        sc.style.setProperty('--d', S.depth + .55); await wait(300);
-        const bit = document.createElement('i'); bit.className = 'linebit'; bit.style.top = (45 + 10 + (S.depth + .55) * 70 - 34) + 'px'; sc.appendChild(bit); setTimeout(() => bit.remove(), 650);
+        Rig.pay(); Rig.tug(); sc.style.setProperty('--d', S.depth + .55); await wait(300);
+        const bit = document.createElement('i'); bit.className = 'linebit'; bit.style.top = (186 + (S.depth + .55) * 70 - 21 - 34) + 'px'; sc.appendChild(bit); setTimeout(() => bit.remove(), 650);
         sc.style.setProperty('--rt', '140ms'); sc.classList.add('idle'); sc.style.setProperty('--d', 0);
         if (was) was.classList.remove('hooked');
         if (flee) { flee.classList.add('flee'); setTimeout(() => flee.classList.remove('flee'), 1600); }
-        shake($('.sea')); toast('뚝!'); Sfx.play('snap');
+        Rig.snap(); shake($('.sea')); toast('뚝!'); Sfx.play('snap');
         await wait(520); sc.style.removeProperty('--rt');
       } else Sfx.play('snap');
       endCast();
     } else {
       S.depth = nd; S.msg = fm(DEPTHS[nd].m) + '. <b>' + DEFS[S.today[nd]].name + '</b>이(가) 미끼를 물었습니다.';
-      Sfx.play('sink'); render(); await wait(still ? 0 : 300); bite(nd); await wait(still ? 0 : 120);
+      Sfx.play('sink'); Rig.pay(); render(); await wait(still ? 0 : 300); bite(nd); await wait(still ? 0 : 120);
     }
     busy = false; render();
   } else if (a === 'reel' && S.depth > 0) {
