@@ -1,49 +1,81 @@
 /* 심연의 선원들: 생물, 해역, 스테이지, 보상 규칙 */
 (function () {
+  // 낚을 수 있는 생물 12종: 수심마다 2종이고, 그날 어느 쪽이 무는지는 매일 바뀐다
   const DEFS = {
     anchovy: { name: '멸치 떼', icon: '🐟', hp: 16, atk: 4, int: 5, kind: 'melee', role: '빠르게 쫀다' },
+    shrimp: { name: '딱총새우', icon: '🦐', hp: 14, atk: 2, int: 6, kind: 'melee', grow: 1, role: '때릴 때마다 공격이 오른다' },
     crab: { name: '꽃게', icon: '🦀', hp: 50, atk: 5, int: 11, kind: 'melee', role: '맨 앞에서 버틴다' },
+    turtle: { name: '바다거북', icon: '🐢', hp: 38, atk: 4, int: 12, kind: 'melee', armor: 2, role: '갑옷으로 피해를 줄인다' },
     puffer: { name: '복어', icon: '🐡', hp: 30, atk: 5, int: 10, kind: 'melee', thorns: 3, role: '때린 적이 가시에 찔린다' },
+    wrasse: { name: '청소놀래기', icon: '🐠', hp: 24, atk: 6, int: 10, kind: 'heal', role: '가장 다친 선원을 치료한다' },
     octopus: { name: '문어', icon: '🐙', hp: 40, atk: 7, int: 10, kind: 'melee', hits: 2, role: '앞의 적 둘을 함께 친다' },
+    dolphin: { name: '돌고래', icon: '🐬', hp: 30, atk: 10, int: 10, kind: 'ranged', role: '맨 뒤의 적을 노린다' },
     shark: { name: '상어', icon: '🦈', hp: 60, atk: 14, int: 10, kind: 'melee', role: '강하게 문다' },
-    squid: { name: '대왕오징어', icon: '🦑', hp: 70, atk: 5, int: 12, kind: 'aoe', role: '모든 적을 휘감는다' }
+    seal: { name: '표범물범', icon: '🦭', hp: 45, atk: 13, int: 9, kind: 'hunt', role: '가장 약해진 적을 노린다' },
+    squid: { name: '대왕오징어', icon: '🦑', hp: 70, atk: 5, int: 12, kind: 'aoe', role: '모든 적을 휘감는다' },
+    whale: { name: '향유고래', icon: '🐳', hp: 150, atk: 9, int: 13, kind: 'melee', armor: 3, role: '거대한 몸과 갑옷으로 버틴다' }
   };
-  const ORDER = ['crab', 'puffer', 'shark', 'octopus', 'anchovy', 'squid'];
+  const ORDER = ['whale', 'crab', 'turtle', 'puffer', 'shark', 'seal', 'octopus', 'anchovy', 'shrimp', 'dolphin', 'wrasse', 'squid'];
   const DEPTHS = [null,
-    { m: 10, k: 'anchovy', risk: 0 }, { m: 40, k: 'crab', risk: 10 }, { m: 120, k: 'puffer', risk: 18 },
-    { m: 400, k: 'octopus', risk: 26 }, { m: 1000, k: 'shark', risk: 34 }, { m: 2500, k: 'squid', risk: 50 }];
+    { m: 10, ks: ['anchovy', 'shrimp'], risk: 0 }, { m: 40, ks: ['crab', 'turtle'], risk: 10 }, { m: 120, ks: ['puffer', 'wrasse'], risk: 18 },
+    { m: 400, ks: ['octopus', 'dolphin'], risk: 26 }, { m: 1000, ks: ['shark', 'seal'], risk: 34 }, { m: 2500, ks: ['squid', 'whale'], risk: 50 }];
+  const rollToday = rnd => DEPTHS.map(z => z ? z.ks[Math.floor(rnd() * z.ks.length)] : null);
 
+  // 적: 해역마다 앞줄(A)·속공(F)·뒷줄(R)·갑옷(T)·폭발(X)·치유(H)·보스(B)
   const SEAS = [
     { name: '잔잔한 만', rule: '특별한 규칙이 없습니다', mod: { risk: 0, big: 0, casts: 0 }, F: {
       A: { name: '해골 선원', icon: '💀', hp: 22, atk: 5, int: 10, kind: 'melee' },
       F: { name: '굶주린 갈매기', icon: '🐦', hp: 10, atk: 3, int: 5, kind: 'melee' },
-      R: { name: '세이렌', icon: '🧜‍♀️', hp: 16, atk: 7, int: 12, kind: 'ranged' },
+      R: { name: '세이렌', icon: '🧜‍♀️', hp: 16, atk: 7, int: 12, kind: 'ranged', role: '맨 뒤의 선원을 노린다' },
+      T: { name: '갑판장', icon: '🏴‍☠️', hp: 34, atk: 4, int: 12, kind: 'melee', armor: 1, role: '갑옷으로 약한 공격을 거의 막는다' },
+      X: { name: '화약통 해적', icon: '🧨', hp: 12, atk: 2, int: 8, kind: 'melee', boom: 5, role: '쓰러지면 폭발해 선원 모두를 때린다' },
+      H: { name: '주술 앵무새', icon: '🦜', hp: 12, atk: 5, int: 11, kind: 'heal', role: '가장 다친 적을 치료한다' },
       B: { name: '유령 선장', icon: '👻', hp: 80, atk: 5, int: 12, kind: 'melee' } } },
     { name: '폭풍의 해협', rule: '줄이 끊어질 확률 +5%p, 대물 확률 +10%p', mod: { risk: 5, big: 10, casts: 0 }, F: {
-      A: { name: '집게 약탈자', icon: '🦞', hp: 28, atk: 5, int: 11, kind: 'melee', thorns: 1 },
+      A: { name: '집게 약탈자', icon: '🦞', hp: 28, atk: 5, int: 11, kind: 'melee', thorns: 1, role: '때린 선원이 가시에 찔린다' },
       F: { name: '폭풍 박쥐', icon: '🦇', hp: 9, atk: 3, int: 4, kind: 'melee' },
-      R: { name: '폭풍 정령', icon: '🧞', hp: 14, atk: 2, int: 12, kind: 'aoe' },
-      B: { name: '백경', icon: '🐋', hp: 95, atk: 4, int: 11, kind: 'melee', hits: 3 } } },
+      R: { name: '폭풍 정령', icon: '🧞', hp: 14, atk: 2, int: 12, kind: 'aoe', role: '선원 모두를 때린다' },
+      T: { name: '소라 거인', icon: '🐚', hp: 40, atk: 5, int: 13, kind: 'melee', armor: 1, role: '갑옷으로 약한 공격을 거의 막는다' },
+      X: { name: '떠다니는 기뢰', icon: '💣', hp: 14, atk: 1, int: 10, kind: 'melee', boom: 6, role: '쓰러지면 폭발해 선원 모두를 때린다' },
+      H: { name: '인어 사제', icon: '🧜‍♂️', hp: 14, atk: 5, int: 11, kind: 'heal', role: '가장 다친 적을 치료한다' },
+      B: { name: '백경', icon: '🐋', hp: 95, atk: 4, int: 11, kind: 'melee', hits: 3, role: '앞의 선원 셋을 함께 친다' } } },
     { name: '심연의 문턱', rule: '매일 던지기 +1', mod: { risk: 0, big: 0, casts: 1 }, F: {
       A: { name: '익사자', icon: '🧟', hp: 26, atk: 6, int: 10, kind: 'melee' },
       F: { name: '바다뱀', icon: '🐍', hp: 12, atk: 4, int: 5, kind: 'melee' },
-      R: { name: '심연의 눈', icon: '👁️', hp: 18, atk: 9, int: 11, kind: 'ranged' },
-      B: { name: '리바이어던', icon: '🐉', hp: 110, atk: 3, int: 12, kind: 'aoe' } } }
+      R: { name: '심연의 눈', icon: '👁️', hp: 18, atk: 9, int: 11, kind: 'ranged', role: '맨 뒤의 선원을 노린다' },
+      T: { name: '가라앉은 석상', icon: '🗿', hp: 44, atk: 6, int: 14, kind: 'melee', armor: 1, role: '갑옷으로 약한 공격을 거의 막는다' },
+      X: { name: '저주받은 등불', icon: '🏮', hp: 14, atk: 2, int: 9, kind: 'melee', boom: 6, role: '쓰러지면 폭발해 선원 모두를 때린다' },
+      H: { name: '심연 사제', icon: '🧙', hp: 16, atk: 6, int: 11, kind: 'heal', role: '가장 다친 적을 치료한다' },
+      B: { name: '리바이어던', icon: '🐉', hp: 110, atk: 3, int: 12, kind: 'aoe', role: '선원 모두를 때린다' } } }
   ];
+  // 밤마다 구성이 둘 중 하나로 정해진다(항해마다 다름)
   const PLAN = [
-    ['AA', 'AAF', 'AAFR', 'AAAFR', 'AAAFFR', 'BAA'],
-    ['AAFR', 'AAAFFR', 'AAAFFRR', 'AAAAFFRR', 'AAAAFFFRR', 'BAARR'],
-    ['AAAFFR', 'AAAAFFRR', 'AAAAFFFRR', 'AAAAFFFRRR', 'AAAAAFFFRRR', 'BAAFFRR']];
-  const TYPE = ['n', 'n', 'e', 'n', 'n', 'b'];
+    [['AA', 'AFF'], ['AAF', 'AAR'], ['AAFR', 'TAFF'], ['AAAFR', 'TAARR'], ['AAAFFR', 'TTAFR'], ['BAA', 'BTF']],
+    [['AAFR', 'AAXF'], ['AAAFFR', 'AAXXFR'], ['AAAFFRR', 'AAAXFRH'], ['AAAAFFRR', 'TAAXXFRH'], ['AAAAFFFRR', 'TAAAXFFRH'], ['BAARR', 'BAXXH']],
+    [['AAAFFR', 'TAAFXR'], ['AAAAFFRR', 'TTAAFFRH'], ['AAAAFFFRR', 'TTAAXXFRH'], ['AAAAFFFRRR', 'TTAAAFFRRH'], ['AAAAAFFFRRR', 'TTAAAXXFFRH'], ['BAAFFRR', 'BTTXRRH']]];
+  const TYPE = ['n', 'n', 'e', 'n', 'n', 'b'], LINE = 'BTAXFRH';
+  // 난이도: 완주하면 다음 단계가 열린다. 던지기는 줄이지 않고 적 구성이 달라진다
+  const TIERS = [null,
+    { t: '잔잔한 바다', d: '기본 난이도' },
+    { t: '거친 바다', d: '적 능력치 +7%. 모든 밤에 폭발 또는 치유하는 적이 하나 더 나온다' },
+    { t: '성난 바다', d: '적 능력치 +14%. 해역마다 정예 밤이 2번으로 늘어난다' },
+    { t: '검은 바다', d: '적 능력치 +21%. 보스가 갑옷 두른 호위를 데리고 나온다' },
+    { t: '심연', d: '적 능력치 +28%. 모든 밤에 앞줄 적이 하나 더 나온다' }];
   const TOTAL = 18, CASTS = 4, CAP = 8, BIG = 12, ELITE = 1.3, CARRY = 2;
-  let K = 0.18;
+  let K = 0.17;
 
-  function night(n) {
-    const si = Math.min(2, Math.floor((n - 1) / 6)), i = (n - 1) % 6, sea = SEAS[si], type = TYPE[i];
-    const s = Math.pow(1 + K, n - 1) * (type === 'e' ? ELITE : 1);
-    const foes = [...PLAN[si][i]].map(c => {
-      const d = sea.F[c];
-      return Object.assign({}, d, { lvl: 1, boss: c === 'B', hp: Math.round(d.hp * s), atk: Math.max(1, Math.round(d.atk * s)), thorns: d.thorns ? Math.round(d.thorns * s) : 0 });
+  function night(S) {
+    const n = S.round, tier = S.tier || 1, si = Math.min(2, Math.floor((n - 1) / 6)), i = (n - 1) % 6, sea = SEAS[si];
+    const type = TYPE[i] === 'n' && tier >= 3 && i === 3 ? 'e' : TYPE[i];
+    const v = ((Math.floor((S.seed || 0) * 1000003) ^ (n * 40503)) >>> 0) % 2;
+    let plan = PLAN[si][i][v];
+    if (tier >= 2) plan += n % 2 ? 'X' : 'H';
+    if (tier >= 4 && type === 'b') plan += 'T';
+    if (tier >= 5) plan += 'A';
+    const s = Math.pow(1 + K, n - 1) * (type === 'e' ? ELITE : 1) * (1 + .07 * (tier - 1));
+    const foes = [...plan].sort((a, b) => LINE.indexOf(a) - LINE.indexOf(b)).map(c => {
+      const d = sea.F[c], up = x => x ? Math.max(1, Math.round(x * s)) : 0;
+      return Object.assign({}, d, { lvl: 1, boss: c === 'B', hp: up(d.hp), atk: up(d.atk), thorns: up(d.thorns), armor: up(d.armor), boom: up(d.boom) });
     });
     return { n, si, i, sea, type, foes };
   }
@@ -82,7 +114,7 @@
     return out;
   }
   // 자리가 없으면 가장 약한 선원과 바꾼다. 밀려난 쪽은 식량이 되어 전체 체력 +3
-  const power = u => { const d = DEFS[u.k]; return d.hp * d.atk / d.int * (d.kind === 'aoe' ? 3 : d.hits || 1) * Math.pow(6.25, u.lvl - 1); };
+  const power = u => { const d = DEFS[u.k]; return (d.hp + 8 * (d.armor || 0)) * d.atk / d.int * (d.kind === 'aoe' ? 3 : d.hits || 1) * Math.pow(6.25, u.lvl - 1); };
   function addCatch(S, k, lvl, Core) {
     const r = Core.addUnit(S.squad, k, lvl, cap(S));
     if (!r.overflow) return r;
@@ -141,19 +173,19 @@
     { id: 'crab', t: '단골 꽃게', d: '꽃게 한 마리와 함께 출항한다', cost: 5 },
     { id: 'hull', t: '덧댄 선체', d: '시작 선체 +1', cost: 10 },
     { id: 'carry', t: '넓은 미끼통', d: '던지기 이월 한도 +1 (3회)', cost: 15 }];
-  const newMeta = () => ({ pearls: 0, best: 0, wins: 0, runs: 0, own: ['skiff'], boat: 'skiff' });
+  const newMeta = () => ({ pearls: 0, best: 0, wins: 0, runs: 0, own: ['skiff'], boat: 'skiff', tier: 1, maxTier: 1 });
   // 넘긴 밤 1개당 진주 1, 보스 1마리당 +3, 완주 +10
-  function pearls(S, won) { const cleared = won ? TOTAL : S.round - 1; return cleared + 3 * Math.floor(cleared / 6) + (won ? 10 : 0); }
+  function pearls(S, won) { const cleared = won ? TOTAL : S.round - 1; return Math.round((cleared + 3 * Math.floor(cleared / 6) + (won ? 10 : 0)) * (1 + .25 * ((S.tier || 1) - 1))); }
 
   function fresh(meta) {
     meta = meta || newMeta();
     const has = id => meta.own.includes(id), boat = has(meta.boat) ? meta.boat : 'skiff';
     const S = { round: 1, lives: 3 + (has('hull') ? 1 : 0) - (boat === 'lantern' ? 1 : 0), squad: has('crab') ? [{ k: 'crab', lvl: 1 }] : [], g: { atk: 0, hp: 0 },
       up: { casts: boat === 'trawler' ? -1 : 0, line: 0, bait: 0, sonar: boat === 'lantern' ? 1 : 0, cap: 0, net: boat === 'trawler' ? 1 : 0 },
-      boat, carryMax: CARRY + (has('carry') ? 1 : 0), phase: 'fish', carry: 0, carried: 0, depth: 0, first: true, rewards: null, evSeen: [], event: null, paid: false, msg: '' };
+      boat, tier: Math.min(meta.tier || 1, meta.maxTier || 1), seed: Math.random(), today: rollToday(Math.random), carryMax: CARRY + (has('carry') ? 1 : 0), phase: 'fish', carry: 0, carried: 0, depth: 0, first: true, rewards: null, evSeen: [], event: null, paid: false, msg: '' };
     S.casts = casts(S); return S;
   }
 
-  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TOTAL, CARRY, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, EVENTS, eventDue, pickEvent, BOATS, PERKS, newMeta, pearls, setK: k => { K = k; } };
+  const API = { DEFS, ORDER, DEPTHS, SEAS, TYPE, TIERS, TOTAL, CARRY, rollToday, night, seaOf, casts, cap, big, net, risk, REWARDS, applyReward, pickRewards, addCatch, fresh, EVENTS, eventDue, pickEvent, BOATS, PERKS, newMeta, pearls, setK: k => { K = k; } };
   if (typeof module !== 'undefined') module.exports = API; else window.AB = API;
 })();

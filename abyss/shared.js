@@ -25,7 +25,7 @@
       const d = DEFS[u.k], m = MULT[u.lvl];
       return {
         k: u.k, name: d.name, icon: d.icon, lvl: u.lvl, kind: d.kind, int: d.int, hits: d.hits,
-        thorns: d.thorns ? Math.round(d.thorns * m) : 0,
+        thorns: d.thorns ? Math.round(d.thorns * m) : 0, armor: d.armor ? Math.round(d.armor * m) : 0, grow: d.grow ? Math.round(d.grow * m) : 0,
         hp: Math.round(d.hp * m) + g.hp, atk: Math.round(d.atk * m) + g.atk
       };
     }).sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || b.lvl - a.lvl);
@@ -45,27 +45,43 @@
     return { a: allies.map((f, i) => mk(f, 'a', i, allies.length)), e: foes.map((f, i) => mk(f, 'e', i, foes.length)), t: 0, done: null };
   }
 
-  // 0.1초 한 틱. 근접은 맨 앞, 원거리는 맨 뒤, 광역은 전원을 때린다
+  // 피해 처리: 갑옷만큼 줄고(최소 1), 폭발 특성은 쓰러질 때 상대 전원을 때린다
+  function hurt(s, x, amt, ev) {
+    const dmg = Math.max(1, amt - (x.armor || 0));
+    x.hp -= dmg; ev.push({ t: 'hit', id: x.id, dmg, hp: Math.max(0, x.hp) });
+    if (x.hp <= 0 && !x.gone) {
+      x.gone = true; ev.push({ t: 'die', id: x.id });
+      if (x.boom) { ev.push({ t: 'boom', id: x.id }); for (const y of (x.side === 'a' ? s.e : s.a)) if (y.hp > 0) hurt(s, y, x.boom, ev); }
+    }
+  }
+  // 0.1초 한 틱. 근접은 맨 앞, 저격은 맨 뒤, 사냥은 가장 약해진 적, 광역은 전원, 치유는 가장 다친 아군
   function step(s) {
     const ev = []; s.t++;
     for (const u of [...s.a, ...s.e]) {
       if (u.hp <= 0) continue;
       if (--u.cd > 0) continue;
       u.cd = u.int;
-      const opp = (u.side === 'a' ? s.e : s.a).filter(x => x.hp > 0);
-      if (!opp.length) break;
-      const targets = u.kind === 'aoe' ? opp : u.kind === 'ranged' ? [opp[opp.length - 1]] : opp.slice(0, u.hits || 1);
-      ev.push({ t: 'atk', id: u.id, kind: u.kind, to: targets.map(x => x.id) });
-      for (const x of targets) {
-        x.hp -= u.atk;
-        ev.push({ t: 'hit', id: x.id, dmg: u.atk, hp: Math.max(0, x.hp) });
-        if (x.hp <= 0) ev.push({ t: 'die', id: x.id });
-        if (x.thorns && u.kind === 'melee' && u.hp > 0) {
-          u.hp -= x.thorns;
-          ev.push({ t: 'hit', id: u.id, dmg: x.thorns, hp: Math.max(0, u.hp) });
-          if (u.hp <= 0) ev.push({ t: 'die', id: u.id });
+      if (u.kind === 'heal') {
+        const hurtOnes = (u.side === 'a' ? s.a : s.e).filter(x => x.hp > 0 && x.hp < x.max);
+        if (hurtOnes.length) {
+          const x = hurtOnes.reduce((a, b) => a.hp / a.max <= b.hp / b.max ? a : b), amt = Math.min(u.atk, x.max - x.hp);
+          x.hp += amt; ev.push({ t: 'atk', id: u.id, kind: 'heal', to: [x.id] }); ev.push({ t: 'heal', id: x.id, amt, hp: x.hp });
+          continue;
         }
       }
+      const opp = (u.side === 'a' ? s.e : s.a).filter(x => x.hp > 0);
+      if (!opp.length) break;
+      // 치료할 대상이 없으면 치유사도 절반의 힘으로 앞의 적을 친다
+      if (u.kind === 'heal') { ev.push({ t: 'atk', id: u.id, kind: 'melee', to: [opp[0].id] }); hurt(s, opp[0], Math.ceil(u.atk / 2), ev); continue; }
+      const targets = u.kind === 'aoe' ? opp : u.kind === 'ranged' ? [opp[opp.length - 1]] : u.kind === 'hunt' ? [opp.reduce((a, b) => a.hp <= b.hp ? a : b)] : opp.slice(0, u.hits || 1);
+      const close = u.kind === 'melee' || u.kind === 'hunt';
+      ev.push({ t: 'atk', id: u.id, kind: close ? 'melee' : u.kind, to: targets.map(x => x.id) });
+      for (const x of targets) {
+        if (x.hp <= 0) continue;
+        hurt(s, x, u.atk, ev);
+        if (x.thorns && close && u.hp > 0) hurt(s, u, x.thorns, ev);
+      }
+      if (u.grow && u.hp > 0) { u.atk += u.grow; ev.push({ t: 'buff', id: u.id, atk: u.atk }); }
     }
     const al = s.a.some(x => x.hp > 0), el = s.e.some(x => x.hp > 0);
     if (!el) s.done = 'win'; else if (!al || s.t >= 900) s.done = 'lose';
@@ -84,8 +100,13 @@
     return '<div class="u' + (f.boss ? ' boss' : '') + '" data-id="' + (f.id || '') + '" data-k="' + (f.k || '') + '" data-lvl="' + f.lvl + '">' +
       '<span class="lv">' + (f.lvl > 1 ? '★'.repeat(f.lvl - 1) : '') + '</span>' +
       '<div class="ic">' + f.icon + '</div><div class="nm">' + f.name + '</div>' +
-      '<div class="hp"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="st">공 <b>' + f.atk + '</b> · 체 <b class="h">' + f.hp + '</b></div></div>';
+      '<div class="tg">' + tagOf(f) + '</div><div class="hp"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="st">' + (f.kind === 'heal' ? '치유' : '공') + ' <b class="a">' + f.atk + '</b> · 체 <b class="h">' + f.hp + '</b></div></div>';
+  }
+  // 카드에 한 단어로 보여 주는 특성
+  function tagOf(f) {
+    return f.boss ? '보스' : f.armor ? '갑옷 ' + f.armor : f.boom ? '폭발 ' + f.boom : f.kind === 'heal' ? '치유' : f.thorns ? '가시 ' + f.thorns : f.kind === 'aoe' ? '광역' :
+      f.kind === 'ranged' ? '저격' : f.kind === 'hunt' ? '사냥' : f.grow ? '성장 +' + f.grow : f.hits > 1 ? f.hits + '연타' : f.int <= 6 ? '속공' : '근접';
   }
 
   // 전투를 화면에 재생한다: 근접은 달려들고, 원거리는 탄을 쏘고, 광역은 파동을 퍼뜨린다
@@ -113,7 +134,9 @@
           if (e.t === 'atk') {
             const t = q(e.to[0]); if (!t || still) continue;
             const a = mid(c), b = mid(t), d = 1 / Math.sqrt(spd());
-            if (e.kind === 'melee') {
+            if (e.kind === 'heal') {
+              c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12) rotate(-4deg)' }, { transform: 'scale(1)' }], { duration: 300 * d });
+            } else if (e.kind === 'melee') {
               c.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + (b.x - a.x) * .45 + 'px,' + (b.y - a.y) * .45 + 'px) scale(1.1)', offset: .4 }, { transform: 'translate(0,0)' }], { duration: 300 * d, easing: 'ease-out' });
             } else if (e.kind === 'ranged') {
               const sh = document.createElement('i'); sh.className = 'shot ' + c.parentNode.className.split(' ')[1]; fx.appendChild(sh);
@@ -132,6 +155,18 @@
             c.appendChild(d); setTimeout(() => d.remove(), 650);
             c.classList.add('hurt'); setTimeout(() => c.classList.remove('hurt'), 140);
             if (!still) c.querySelector('.ic').animate([{ transform: 'translateX(-5px) rotate(-6deg)' }, { transform: 'translateX(5px) rotate(6deg)' }, { transform: 'none' }], { duration: 200 });
+          } else if (e.t === 'heal') {
+            const u = [...s.a, ...s.e].find(x => x.id === e.id);
+            c.querySelector('.hp i').style.width = (100 * e.hp / u.max) + '%';
+            c.querySelector('.h').textContent = e.hp;
+            const d = document.createElement('span'); d.className = 'dmg heal'; d.textContent = '+' + e.amt;
+            c.appendChild(d); setTimeout(() => d.remove(), 650);
+          } else if (e.t === 'buff') { c.querySelector('.a').textContent = e.atk; }
+          else if (e.t === 'boom') {
+            if (still) continue;
+            const a = mid(c), ring = document.createElement('i'); ring.className = 'ring boom'; ring.style.left = a.x + 'px'; ring.style.top = a.y + 'px'; fx.appendChild(ring);
+            ring.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(12)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => ring.remove();
+            bf.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 260 });
           } else if (e.t === 'die') { c.classList.add('dead'); if (u_boss(s, e.id) && !still) bf.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 380 }); }
         }
       };
@@ -146,6 +181,6 @@
   }
   function u_boss(s, id) { const u = [...s.a, ...s.e].find(x => x.id === id); return u && u.boss; }
 
-  const API = { MULT, addUnit, roster, wave, create, step, simulate, card, run };
+  const API = { MULT, addUnit, roster, wave, create, step, simulate, card, tagOf, run };
   if (typeof module !== 'undefined') module.exports = API; else window.Core = API;
 })();

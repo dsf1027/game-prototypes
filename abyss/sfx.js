@@ -46,6 +46,8 @@
     open() { seq([587, 880], .08, { vol: .11, dur: .25 }); },
     pick() { seq([659, 988], .06, { type: 'triangle', vol: .14, dur: .2 }); },
     event() { seq([294, 349, 440], .15, { vol: .12, dur: .6 }); },
+    heal() { seq([523, 784], .07, { vol: .09, dur: .22 }); },
+    boom() { noise(.4, { f: 900, to: 120, vol: .35 }); tone(110, .35, { to: 40, type: 'sawtooth', vol: .2 }); },
     coin() { seq([1175, 1568], .07, { type: 'square', vol: .06, dur: .16 }); }
   };
   function play(name) {
