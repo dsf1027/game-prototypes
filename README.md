@@ -21,6 +21,10 @@
 
 핀이 박힌 판에 구슬을 떨어뜨려 점수를 내고, 번 금화로 특수 핀을 사서 판을 개조하는 12라운드 점수 빌드 게임. `marble/index.html`을 열면 실행된다. 물리와 규칙은 `marble/engine.js`에 있어 Node로 균형 시뮬레이션을 돌릴 수 있다.
 
+## radio — 심야 라디오
+
+산중 중계소 야간 근무자가 되어 다이얼을 돌려 잡음 속 방송을 받아 적는 다섯 밤짜리 공포 게임. 소리는 전부 코드로 합성하고 그림은 쓰지 않는다. 결말 3종. `radio/index.html`을 열면 실행된다.
+
 ## 글꼴
 
 `abyss/fonts/`의 Galmuri11은 Lee Minseo(quiple)의 글꼴이며 SIL Open Font License 1.1로 배포됩니다. 라이선스 전문은 `abyss/fonts/OFL-Galmuri.txt`에 있습니다. 픽셀 모드에서만 사용합니다.

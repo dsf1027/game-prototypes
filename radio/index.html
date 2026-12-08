@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>심야 라디오</title>
+<style>
+:root{--bg:#07090b;--panel:#10151a;--rule:#27323b;--amber:#f0a23a;--dim:#8b7a5c;--ink:#d9d2c3;--red:#d8452f;--mono:"D2Coding","Nanum Gothic Coding","Menlo","Consolas",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;overflow-x:hidden}
+.wrap{max-width:560px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:100%;position:relative}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:17px;margin:0 auto 0 0;letter-spacing:3px;font-weight:600;color:var(--dim)}
+.chip{font-size:12.5px;color:var(--dim)}.chip b{color:var(--amber);font-size:15px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:7px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--amber)}button:disabled{opacity:.4;cursor:not-allowed}
+.hb{padding:2px 9px;font-size:12px}
+/* 수신기 */
+.rx{background:linear-gradient(#161c22,#0c1014);border:1px solid var(--rule);border-radius:8px;padding:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px}
+.freq{font-family:var(--mono);font-size:40px;line-height:1;color:var(--amber);text-shadow:0 0 14px rgba(240,162,58,.55);font-variant-numeric:tabular-nums;letter-spacing:1px}
+.freq small{font-size:13px;margin-left:6px;color:var(--dim);text-shadow:none}
+.meter{display:flex;gap:3px;align-items:flex-end;height:30px}
+.meter i{width:7px;background:#2a333b;border-radius:1px}
+.meter i.on{background:var(--amber);box-shadow:0 0 6px rgba(240,162,58,.7)}
+.meter i.hot{background:#9be3a5;box-shadow:0 0 6px rgba(155,227,165,.7)}
+.mlabel{font-size:11px;color:var(--dim);text-align:right;margin-top:2px}
+.dial{position:relative;height:66px;border:1px solid var(--rule);border-radius:4px;background:#0a0d10;overflow:hidden;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.dial canvas{display:block;width:100%;height:100%}
+.dial::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);box-shadow:0 0 8px var(--red)}
+.fine{display:flex;gap:8px;margin-top:8px;align-items:center}
+.fine button{flex:none;width:52px;font-size:16px;padding:5px 0}
+.fine span{flex:1;text-align:center;font-size:12px;color:var(--dim)}
+/* 수신 내용 */
+.scr{background:#0a0f0c;border:1px solid #1d2b22;border-radius:6px;padding:12px 14px;min-height:190px;font-family:var(--mono);font-size:15px;line-height:1.75;color:#b9e6c0;text-shadow:0 0 8px rgba(120,220,140,.35);position:relative;overflow:hidden;white-space:pre-wrap;word-break:keep-all}
+.scr .who{display:block;font-size:11.5px;letter-spacing:2px;color:#5f8a68;text-shadow:none;margin-bottom:4px}
+.scr .static{color:#3e5a45;text-shadow:none;word-break:break-all}
+.scr .cur::after{content:"▌";animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.scr .done{display:block;margin-top:6px;font-size:12px;color:#5f8a68;text-shadow:none}
+.scr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.18) 0 1px,transparent 1px 3px);pointer-events:none}
+.ask{display:flex;gap:8px;flex-wrap:wrap}
+.ask button{flex:1 1 140px;border-color:var(--amber);color:var(--amber)}
+/* 근무 일지 */
+.log{background:#e9e1cf;color:#2b2418;border-radius:3px;padding:12px 14px;font-size:14px;box-shadow:2px 3px 0 rgba(0,0,0,.5);background-image:repeating-linear-gradient(transparent 0 25px,rgba(60,80,120,.18) 25px 26px)}
+.log h2{font-size:14px;margin:0 0 4px;letter-spacing:2px}
+.log ul{list-style:none;margin:0;padding:0}
+.log li{line-height:26px;display:flex;gap:8px}
+.log li i{font-style:normal;width:16px;flex:none}
+.log li.ok{color:#6b5f48;text-decoration:line-through;text-decoration-color:rgba(43,36,24,.5)}
+.log .memo{margin:6px 0 0;font-size:13px;color:#7a2f22;line-height:26px}
+.log button{margin-top:8px;width:100%;background:#2b2418;color:#e9e1cf;border-color:#2b2418}
+.warnbar{height:4px;background:#1a1012;border-radius:2px;overflow:hidden}
+.warnbar i{display:block;height:100%;width:0;background:var(--red);box-shadow:0 0 10px var(--red)}
+.wl{font-size:11px;color:var(--dim);display:flex;justify-content:space-between;margin-top:8px}
+/* 화면 효과와 덮개 */
+.veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,transparent 30%,rgba(120,0,0,.55));opacity:0;z-index:5}
+.over{position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center}
+.over .t{max-width:400px;white-space:pre-line;line-height:1.9}
+.over h2{font-weight:500;letter-spacing:6px;color:var(--dim);margin:0;font-size:15px}
+.over .big{font-size:22px;color:var(--ink);letter-spacing:2px}
+.over small{color:var(--dim);font-size:12.5px;max-width:340px}
+.over button{min-width:180px;border-color:var(--amber);color:var(--amber)}
+body.shake .wrap{animation:shake .12s linear infinite}
+@keyframes shake{25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){body.shake .wrap{animation:none}.scr .cur::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>심야 라디오</h1>
+    <span class="chip"><b id="tNight">첫째</b> 밤</span>
+    <span class="chip" id="tClock">23:00</span>
+    <button type="button" class="hb" id="btnSound" aria-pressed="true">소리 켬</button>
+    <button type="button" class="hb" id="btnReset">처음부터</button>
+  </header>
+  <section class="rx" aria-label="수신기">
+    <div class="top">
+      <div class="freq" id="freq" aria-live="off">88.00<small>MHz</small></div>
+      <div><div class="meter" id="meter"></div><div class="mlabel">수신 감도</div></div>
+    </div>
+    <div class="dial" id="dial" role="slider" tabindex="0" aria-label="주파수 다이얼" aria-valuemin="88" aria-valuemax="108"><canvas id="scale"></canvas></div>
+    <div class="fine"><button type="button" id="fL" aria-label="주파수 조금 내리기">◀</button><span>눈금을 좌우로 끌어 주파수를 맞춥니다 · 키보드 ← →</span><button type="button" id="fR" aria-label="주파수 조금 올리기">▶</button></div>
+    <div class="wl" id="wl" hidden><span>이상 신호</span><span id="wtxt"></span></div>
+    <div class="warnbar" id="wb" hidden><i id="warn"></i></div>
+  </section>
+  <section class="scr" id="scr" aria-live="polite"></section>
+  <div class="ask" id="ask" hidden></div>
+  <section class="log" aria-label="근무 일지">
+    <h2 id="logTitle">근무 일지</h2>
+    <ul id="logList"></ul>
+    <p class="memo" id="memo"></p>
+    <button type="button" id="btnClose" hidden>일지를 마감하고 날이 밝기를 기다린다</button>
+  </section>
+</div>
+<div class="veil" id="veil"></div>
+<div class="over" id="over"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), KEY = 'radio-run-v1', R = Math.random;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
+
+// ---------- 이야기 ----------
+const NIGHTS = [
+  { intro: '무령산 중계소. 야간 근무 첫날.\n\n인수인계서는 한 줄뿐이다.\n"밤마다 들리는 방송을 일지에 적을 것."',
+    memo: '', threat: 0,
+    st: [
+      { f: 91.3, who: '기상 통보', hint: '91.3 기상 통보', lines: ['무령 해안 기상 통보입니다.', '내일 새벽, 안개 짙겠습니다.', '가시거리 백 미터 이하.', '야간 조업 중인 선박은 귀항하시기 바랍니다.'] },
+      { f: 97.7, who: '어선 교신', hint: '97.7 어선 교신', lines: ['여기는 해성호, 해성호.', '그물 올리는 중. 안개가 생각보다 빨리 들어온다.', '뭐가 걸렸는지 그물이 무겁다.', '……고기가 아닌 것 같은데.'] },
+      { f: 104.1, who: '음악 방송', kind: 'dj', hint: '미확인 신호 1건', lines: ['심야의 음악 편지, 다음 사연입니다.', '무령산 중계소에서 근무하시는 분이 보내 주셨네요.', '……아, 죄송합니다. 엽서가 비어 있습니다.', '보내신 분 이름만 적혀 있어요.'] }
+    ] },
+  { intro: '낮에는 아무 일도 없었다.\n안개가 산 중턱까지 올라왔다.\n\n책상 위 일지에 누가 연필로 적어 놓았다.\n"낮은 소리가 깔리면 다이얼을 돌려라."',
+    memo: '낮은 소리가 깔리면 다이얼을 돌릴 것.', threat: .5,
+    st: [
+      { f: 91.3, who: '기상 통보', hint: '91.3 기상 통보', lines: ['무령 해안 기상 통보입니다.', '안개, 계속되겠습니다.', '어젯밤 귀항하지 않은 선박 한 척. 해성호.', '수색은 안개가 걷힌 뒤 재개합니다.'] },
+      { f: 99.9, who: '— — —', kind: 'num', hint: '미확인 신호 1건', lines: ['칠. 삼. 삼. 구.', '칠. 삼. 삼. 구.', '중계소. 중계소.', '문. 하나. 열림.'] },
+      { f: 97.7, who: '어선 교신', hint: '97.7 어선 교신', lines: ['여기는 해성호. 우리는 귀항했다. 다들 무사하다.', '그런데 항구에 아무도 없다. 등대도 꺼져 있다.', '산 위에 불빛 하나만 보인다.', '거기, 누구 있습니까.'] }
+    ] },
+  { intro: '아침에 현관문이 한 뼘 열려 있었다.\n분명히 잠갔다.\n\n창밖은 온통 하얗다.\n산 아래 항구는 보이지 않는다.',
+    memo: '문단속. 창문 확인.', threat: .8,
+    st: [
+      { f: 97.7, who: '어선 교신', hint: '97.7 어선 교신', lines: ['산 위 불빛, 응답 바람.', '우리는 올라가는 중이다. 길이 젖어 있다.', '여섯이 출발했는데, 발소리는 일곱이다.', '산 위 불빛. 응답 바람.'],
+        ask: { q: '송신기에 손이 닿는다.', a: [['응답한다', 'yes', '"여기는 무령산 중계소. 들립니다."\n\n한참 뒤, 잡음 속에서 여러 명이 동시에 숨을 내쉰다.'], ['침묵한다', 'no', '손을 거둔다.\n\n교신은 끊기지 않는다. 누군가 계속 듣고 있다.']] } },
+      { f: 91.3, who: '기상 통보', hint: '91.3 기상 통보', lines: ['무령 해안 기상 통보입니다.', '안개. 가시거리 없음.', '중계소 근무자는 창문을 닫으십시오.', '반복합니다. 창문을.'] },
+      { f: 104.1, who: '음악 방송', kind: 'dj', hint: '104.1 음악 방송', lines: ['심야의 음악 편지. 사연이 도착했습니다.', '"저는 어젯밤 97.7을 들었습니다."', '……이 엽서, 글씨가 아직 젖어 있네요.', '오늘 밤도 듣고 계시죠?'] }
+    ] },
+  { intro: '일지를 펼치니 오늘 날짜 칸에 이미 글씨가 있다.\n내 글씨다.\n\n쓴 기억은 없다.',
+    memo: '이미 적혀 있음: "86.0은 듣지 말 것." ← 눈금에 없는 주파수', threat: 1.1,
+    st: [
+      { f: 89.4, who: '근무 일지', hint: '미확인 신호 1건', lines: ['근무 일지. 첫째 날. 기상 통보, 어선 교신, 음악 방송. 이상 없음.', '둘째 날. 숫자 방송 추가. 이상 없음.', '셋째 날. 현관문. 이상 없음.', '넷째 날. ……아직 안 썼는데.'] },
+      { f: 99.9, who: '— — —', kind: 'num', hint: '99.9 숫자 방송', lines: ['계단. 열둘.', '열하나. 열. 아홉.', '여덟. 일곱.', '일곱. 일곱. 일곱.'] },
+      { f: 97.7, who: '어선 교신', hint: '97.7 어선 교신', lines: ['', '', '', ''] }
+    ] },
+  { intro: '계단에서 소리가 났다.\n세어 보니 일곱 번.\n\n여섯 시에 교대자가 온다.\n그때까지만.',
+    memo: '여섯 시 교대.', threat: 1.4, last: true,
+    st: [
+      { f: 91.3, who: '기상 통보', hint: '91.3 기상 통보', lines: ['무령 해안 기상 통보입니다.', '안개, 새벽에 걷히겠습니다.', '날이 밝습니다.', '근무 교대자는 여섯 시에 도착합니다.'] },
+      { f: 97.7, who: '현관', hint: '97.7', lines: ['문 좀 열어 줘.', '춥다. 다들 젖었어.', '불빛 보고 여기까지 왔잖아.', '우리 일곱이야. 문 좀 열어 줘.'],
+        ask: { q: '현관 쪽에서 문고리가 천천히 돌아간다. 잠겨 있다.', a: [['문을 연다', 'open', ''], ['날이 밝을 때까지 기다린다', 'wait', '']] } }
+    ] }
+];
+// 셋째 밤의 선택에 따라 넷째 밤 교신이 달라진다
+const N4 = { yes: ['응답 고맙다. 덕분에 길을 찾았다.', '불빛이 가까워진다.', '창문에 사람이 서 있는 게 보인다.', '……너, 혼자가 아니네.'],
+             no: ['응답이 없어도 안다.', '거기 있는 거.', '창문에 네가 비친다.', '네 뒤에도.'] };
+const ENDS = {
+  open: ['문을 연다', '문 밖에는 아무도 없다.\n\n젖은 발자국만 안으로 이어져 있다.\n여섯 줄. 그리고 내 것.\n\n등 뒤에서 라디오가 켜진다.\n내 목소리가 기상 통보를 읽기 시작한다.\n\n"무령 해안 기상 통보입니다. 안개, 계속되겠습니다."'],
+  wait_yes: ['여섯 시', '날이 밝고 교대자가 올라왔다.\n\n"해성호요? 그거 삼십 년 전에 안개 속에서 없어진 배예요."\n\n97.7에서 마지막 교신이 들린다.\n"고마웠다. 불빛이 있어서 돌아올 수 있었다."\n\n그 뒤로 그 주파수에는 잡음뿐이다.'],
+  wait_no: ['여섯 시', '날이 밝고 교대자가 올라왔다.\n\n일지를 넘겨받은 교대자가 고개를 든다.\n\n"혼자 근무하셨다면서요."\n"네."\n"근데 일지 서명이 일곱 개인데요."']
+};
+
+// ---------- 상태 ----------
+let S, f = 88, prog = [], danger = 0, tf = 100, tTarget = 100, tWait = 0, caughtAt = 0, running = false, asking = false, last = 0, clock = 0, drag = null, lockT = 0;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.night >= 0 && d.night < NIGHTS.length && d.marks) return d; } catch (e) {} return null; }
+const night = () => NIGHTS[S.night];
+function lines(st) { return S.night === 3 && st.f === 97.7 ? N4[S.answer || 'no'] : st.lines; }
+function startNight() {
+  prog = night().st.map(() => ({ line: 0, ch: 0, hold: 0, done: false }));
+  danger = 0; tf = f > 98 ? 89 : 107; tTarget = tf; tWait = 2; clock = 0; asking = false; f = S.night === 0 ? 88 : f;
+  $('#tNight').textContent = ORD[S.night]; $('#logTitle').textContent = '근무 일지 — ' + ORD[S.night] + ' 날';
+  $('#wl').hidden = $('#wb').hidden = !night().threat;
+  $('#ask').hidden = true; renderLog();
+}
+function renderLog() {
+  const n = night();
+  $('#logList').innerHTML = n.st.map((st, i) => '<li class="' + (prog[i].done ? 'ok' : '') + '"><i>' + (prog[i].done ? '✓' : '□') + '</i>' + (prog[i].done ? st.f.toFixed(1) + ' ' + st.who : st.hint) + '</li>').join('');
+  $('#memo').textContent = n.memo ? '메모: ' + n.memo : '';
+  const all = prog.every(p => p.done); $('#btnClose').hidden = !all || n.last;
+}
+
+// ---------- 소리 ----------
+const Au = (() => {
+  let ctx = null, on = true, noiseG, voiceO, voiceF, voiceG, toneO, toneG, lowO, lowG, master, syl = 0;
+  try { on = localStorage.getItem('radio-sound') !== '0'; } catch (e) {}
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = on ? .9 : 0; master.connect(ctx.destination);
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1800; nf.Q.value = .4; noiseG = ctx.createGain(); noiseG.gain.value = 0; src.connect(nf); nf.connect(noiseG); noiseG.connect(master); src.start();
+      voiceO = ctx.createOscillator(); voiceO.type = 'sawtooth'; voiceO.frequency.value = 120; voiceF = ctx.createBiquadFilter(); voiceF.type = 'bandpass'; voiceF.frequency.value = 800; voiceF.Q.value = 5; voiceG = ctx.createGain(); voiceG.gain.value = 0; voiceO.connect(voiceF); voiceF.connect(voiceG); voiceG.connect(master); voiceO.start();
+      toneO = ctx.createOscillator(); toneO.type = 'sine'; toneO.frequency.value = 660; toneG = ctx.createGain(); toneG.gain.value = 0; toneO.connect(toneG); toneG.connect(master); toneO.start();
+      lowO = ctx.createOscillator(); lowO.type = 'sine'; lowO.frequency.value = 46; lowG = ctx.createGain(); lowG.gain.value = 0; lowO.connect(lowG); lowG.connect(master); lowO.start();
+    } catch (e) { ctx = null; }
+  }
+  // 매 프레임: 잡음, 웅얼거리는 목소리, 낮은 소리의 크기를 맞춘다
+  function update(c, st, talking, prox, dt, t) {
+    if (!ctx) return; const now = ctx.currentTime;
+    noiseG.gain.setTargetAtTime(.16 * (1 - c * .88) + (caughtAt ? .2 : 0), now, .05);
+    const kind = st ? st.kind || 'voice' : '';
+    if (talking && kind !== 'num') { syl -= dt; if (syl <= 0) { syl = .09 + R() * .13; const base = kind === 'dj' ? 190 : st.f === 97.7 ? 105 : st.f === 89.4 ? 150 : 130; voiceO.frequency.setTargetAtTime(base * (.9 + R() * .25), now, .02); voiceF.frequency.setTargetAtTime([600, 850, 1100, 1500, 2100][R() * 5 | 0], now, .02); voiceG.gain.setTargetAtTime(R() < .18 ? 0 : .11 * c, now, .015); } }
+    else voiceG.gain.setTargetAtTime(0, now, .04);
+    if (talking && kind === 'num') { toneO.frequency.setTargetAtTime(660, now, .01); toneG.gain.setTargetAtTime((t * 2.2) % 1 < .35 ? .07 * c : 0, now, .01); }
+    else if (kind === 'dj' && c > .2) { toneO.frequency.setTargetAtTime([262, 330, 392, 330][(t * 1.2 | 0) % 4], now, .05); toneG.gain.setTargetAtTime(.025 * c, now, .1); }
+    else toneG.gain.setTargetAtTime(0, now, .05);
+    lowG.gain.setTargetAtTime(prox * (.25 + .12 * Math.sin(t * 7)), now, .08); lowO.frequency.setTargetAtTime(46 - prox * 8, now, .1);
+  }
+  return { init, update, isOn: () => on, toggle() { on = !on; try { localStorage.setItem('radio-sound', on ? '1' : '0'); } catch (e) {} if (master) master.gain.value = on ? .9 : 0; } };
+})();
+
+// ---------- 다이얼 ----------
+const PX = 50, sc = $('#scale'), g = sc.getContext('2d');
+function drawScale() {
+  const w = sc.clientWidth, h = sc.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (sc.width !== w * d) { sc.width = w * d; sc.height = h * d; }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.textAlign = 'center';
+  const from = Math.floor((f - w / 2 / PX) * 10) / 10, to = f + w / 2 / PX;
+  for (let v = from; v <= to + .05; v = Math.round((v + .1) * 10) / 10) {
+    if (v < 88 || v > 108) continue; const x = w / 2 + (v - f) * PX, whole = Math.abs(v - Math.round(v)) < .01, half = Math.abs(v * 2 - Math.round(v * 2)) < .01;
+    g.fillStyle = whole ? '#f0a23a' : '#6d5a38'; g.fillRect(x - .5, 0, 1, whole ? 22 : half ? 15 : 8);
+    if (whole) { g.font = '12px ' + getComputedStyle(document.body).fontFamily; g.fillText(Math.round(v), x, 38); }
+  }
+  g.fillStyle = '#9be3a5'; g.font = '11px sans-serif'; for (const m of S.marks) { const x = w / 2 + (m - f) * PX; if (x > -10 && x < w + 10) { g.beginPath(); g.moveTo(x, h - 16); g.lineTo(x - 5, h - 5); g.lineTo(x + 5, h - 5); g.fill(); } }
+}
+const setF = v => { f = Math.max(88, Math.min(108, v)); };
+const dial = $('#dial');
+dial.addEventListener('pointerdown', e => { Au.init(); drag = { x: e.clientX, f }; try { dial.setPointerCapture(e.pointerId); } catch (x) {} });
+dial.addEventListener('pointermove', e => { if (drag) setF(drag.f - (e.clientX - drag.x) / PX); });
+dial.addEventListener('pointerup', () => { drag = null; }); dial.addEventListener('pointercancel', () => { drag = null; });
+addEventListener('keydown', e => { if (!running) return; if (e.code === 'ArrowLeft') { setF(f - (e.shiftKey ? .5 : .05)); e.preventDefault(); } else if (e.code === 'ArrowRight') { setF(f + (e.shiftKey ? .5 : .05)); e.preventDefault(); } });
+let nudge = 0; const hold = (el, dir) => { const on = () => { Au.init(); nudge = dir; setF(f + dir * .05); }, off = () => { nudge = 0; }; el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off); };
+hold($('#fL'), -1); hold($('#fR'), 1);
+
+// ---------- 진행 ----------
+const GL = '░▒▓█▚▞▙▟╳·:';
+const garble = (s, c) => [...s].map(ch => ch === ' ' || R() < c ? ch : GL[R() * GL.length | 0]).join('');
+const WHISP = ['문', '일곱', '뒤', '창문', '듣고 있어', '열어 줘', '젖었어'];
+let staticTxt = '', staticT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (running && !asking && !caughtAt) tick(dt, now / 1000);
+  if (caughtAt && now - caughtAt > 2600) release();
+  drawScale(); requestAnimationFrame(frame);
+}
+function tick(dt, t) {
+  const n = night(); if (nudge) setF(f + nudge * dt * .6);
+  clock += dt; const mins = Math.min(419, Math.floor(clock * 2.6)), hh = (23 + Math.floor(mins / 60)) % 24, mm = mins % 60; $('#tClock').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  // 가장 가까운 방송과 수신 감도
+  let bi = -1, c = 0; n.st.forEach((st, i) => { const k = Math.max(0, 1 - Math.abs(f - st.f) / .6); if (k > c) { c = k; bi = i; } });
+  const st = bi >= 0 ? n.st[bi] : null, p = st ? prog[bi] : null, locked = c > .8, ls = st ? lines(st) : null;
+  $('#freq').firstChild.nodeValue = f.toFixed(2);
+  dial.setAttribute('aria-valuenow', f.toFixed(2));
+  const bars = Math.round(c * 10 + (R() - .5) * (1 - c) * 2); $('#meter').innerHTML = Array.from({ length: 10 }, (_, i) => '<i class="' + (i < bars ? (locked ? 'hot' : 'on') : '') + '" style="height:' + (8 + i * 2.2) + 'px"></i>').join('');
+  // 방송 글자를 한 자씩 받아 적는다
+  let talking = false;
+  if (st && locked && !p.done) {
+    talking = true; lockT += dt;
+    if (p.ch < ls[p.line].length) { p.ch = Math.min(ls[p.line].length, p.ch + dt * 16); }
+    else { p.hold += dt; if (p.hold > 1.1) { p.hold = 0; if (p.line < ls.length - 1) { p.line++; p.ch = 0; } else finish(bi); } }
+  } else lockT = 0;
+  // 화면
+  const scr = $('#scr'); staticT -= dt;
+  if (staticT <= 0) { staticT = .09; staticTxt = Array.from({ length: 46 }, () => R() < .14 ? ' ' : GL[R() * GL.length | 0]).join(''); if (S.night >= 2 && R() < .012 * S.night && c < .3) staticTxt = staticTxt.slice(0, 14) + ' ' + WHISP[R() * WHISP.length | 0] + ' ' + staticTxt.slice(24); }
+  if (!st || c < .12) scr.innerHTML = '<span class="who">잡음</span><span class="static">' + staticTxt + '\n' + staticTxt.split('').reverse().join('') + '</span>';
+  else {
+    let html = '<span class="who">' + (c > .5 || p.done ? st.f.toFixed(1) + ' · ' + st.who : '신호 감지') + '</span>';
+    const upto = p.done ? ls.length : p.line;
+    for (let i = 0; i < upto; i++) html += garble(ls[i], locked ? 1 : c * .9) + '\n';
+    if (!p.done) html += '<span class="cur">' + garble(ls[p.line].slice(0, Math.floor(p.ch)), locked ? 1 : c * .8) + '</span>' + (locked ? '' : '\n<span class="static">' + staticTxt.slice(0, 30) + '</span>');
+    else html += '<span class="done">— 수신 완료. 일지에 적었다 —</span>';
+    scr.innerHTML = html;
+  }
+  // 이상 신호: 눈금 위를 떠돌다가, 머무는 곳으로 다가온다
+  let prox = 0;
+  if (n.threat) {
+    tWait -= dt; if (tWait <= 0) { tWait = 3 + R() * 4; tTarget = R() < Math.min(.75, .3 + .15 * S.night) ? f + (R() - .5) * .6 : 88 + R() * 20; }
+    tf += Math.sign(tTarget - tf) * Math.min(Math.abs(tTarget - tf), dt * n.threat);
+    prox = Math.max(0, 1 - Math.abs(f - tf) / 1.1);
+    danger = Math.max(0, Math.min(1, danger + (prox > .35 ? dt * (.1 + prox * .3) : -dt * .3)));
+    $('#warn').style.width = (danger * 100) + '%'; $('#wtxt').textContent = prox > .7 ? '바로 여기' : prox > .35 ? '가깝다' : prox > .05 ? '어딘가' : '';
+    $('#veil').style.opacity = still ? 0 : Math.min(.9, danger * 1.1); document.body.classList.toggle('shake', danger > .6 && !still);
+    if (danger >= 1) return caught();
+  }
+  Au.update(c, st, talking, prox, dt, t);
+}
+function finish(i) {
+  const st = night().st[i];
+  if (st.ask && !asking) { asking = true; const a = $('#ask'); a.hidden = false; a.innerHTML = '<p style="flex-basis:100%;margin:0;color:var(--dim)">' + st.ask.q + '</p>' + st.ask.a.map((o, k) => '<button type="button" data-ans="' + i + ':' + k + '">' + o[0] + '</button>').join(''); Au.update(1, st, false, 0, 0, 0); return; }
+  prog[i].done = true; if (!S.marks.includes(st.f)) S.marks.push(st.f); save(); renderLog();
+}
+function caught() {
+  caughtAt = performance.now(); document.body.classList.remove('shake'); $('#veil').style.opacity = 0;
+  const o = $('#over'); o.hidden = false; o.innerHTML = '<div class="big">' + ['', '……듣고 있었구나.', '찾았다.', '일곱.', '문 열어.'][S.night] + '</div>';
+  Au.update(0, null, false, 1, 0, 0);
+}
+function release() {
+  caughtAt = 0; danger = 0; tf = f > 98 ? 88.5 : 107.5; tTarget = tf; tWait = 4; $('#over').hidden = true;
+  prog.forEach(p => { if (!p.done) { p.line = 0; p.ch = 0; p.hold = 0; } });
+}
+function show(title, text, btn, fn, small) {
+  running = false; const o = $('#over'); o.hidden = false;
+  o.innerHTML = (title ? '<h2>' + title + '</h2>' : '') + '<div class="t">' + text + '</div>' + (small ? '<small>' + small + '</small>' : '') + '<button type="button" id="ovBtn">' + btn + '</button>';
+  $('#ovBtn').onclick = () => { Au.init(); o.hidden = true; fn(); };
+}
+function intro() { show(ORD[S.night] + ' 밤', night().intro, '수신기를 켠다', () => { startNight(); running = true; }, S.night === 0 ? '소리가 나는 게임입니다. 이어폰을 권합니다. 화면이 붉게 번지거나 떨리는 연출이 있습니다.' : ''); }
+function ending(key) { const e = ENDS[key]; S.ended = key; save(); show(e[0], e[1], '처음부터 다시', () => { S = fresh(); save(); intro(); }, '결말 ' + ({ open: 'A', wait_yes: 'B', wait_no: 'C' })[key] + ' / 3'); }
+const fresh = () => ({ night: 0, marks: [], answer: null });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'btnSound') { Au.toggle(); t.textContent = Au.isOn() ? '소리 켬' : '소리 끔'; t.setAttribute('aria-pressed', Au.isOn()); }
+  else if (t.id === 'btnReset') { if (confirm('첫째 밤부터 다시 시작할까요?')) { S = fresh(); save(); intro(); } }
+  else if (t.id === 'btnClose') { S.night++; save(); intro(); }
+  else if (t.dataset.ans) {
+    const [i, k] = t.dataset.ans.split(':').map(Number), o = night().st[i].ask.a[k]; $('#ask').hidden = true;
+    if (night().last) return ending(o[1] === 'open' ? 'open' : 'wait_' + (S.answer || 'no'));
+    S.answer = o[1]; prog[i].done = true; if (!S.marks.includes(night().st[i].f)) S.marks.push(night().st[i].f); save();
+    show('', o[2], '계속', () => { asking = false; running = true; renderLog(); });
+  }
+});
+$('#btnSound').textContent = Au.isOn() ? '소리 켬' : '소리 끔';
+S = load() || fresh(); startNight(); intro(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
