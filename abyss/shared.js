@@ -127,27 +127,54 @@
         bf.appendChild(b); setTimeout(() => resolve(res), 1300);
       };
       if (!s.a.length) { setTimeout(() => finish('lose'), 700); return; }
+      const at = (x, y, z, r) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + z + ') rotate(' + r + 'deg)';
+      // 카드 속 캐릭터를 카드 밖으로 꺼내 움직인다. 그동안 카드 안 그림은 흐려진다
+      const pop = (c, frames, dur, easing) => {
+        const ic = c.querySelector('.ic'), sp = document.createElement('span');
+        sp.className = 'spr'; sp.textContent = ic.textContent; sp.style.fontSize = getComputedStyle(ic).fontSize; fx.appendChild(sp); ic.classList.add('out');
+        const an = sp.animate(frames.map(f => typeof f === 'string' ? { transform: f } : f), { duration: dur, easing: easing || 'ease-out' });
+        an.onfinish = () => { sp.remove(); ic.classList.remove('out'); }; return an;
+      };
+      const burst = (x, y) => { const h = document.createElement('i'); h.className = 'hitfx'; h.style.left = x + 'px'; h.style.top = y + 'px'; fx.appendChild(h); setTimeout(() => h.remove(), 260); };
       const apply = ev => {
-        for (const e of ev) {
-          if (opt.on) opt.on(e);
-          const c = q(e.id); if (!c) continue;
+        let lag = 0;
+        const acts = ev.filter(e => e.t === 'atk'), rest = ev.filter(e => e.t !== 'atk');
+        for (const e of acts) { if (opt.on) opt.on(e); const c = q(e.id); if (c) strike(e, c); }
+        const after = () => { for (const e of rest) { if (opt.on) opt.on(e); const c = q(e.id); if (c) react(e, c); } };
+        if (lag && !still) setTimeout(after, lag); else after();
+        function strike(e, c) {
           if (e.t === 'atk') {
-            const t = q(e.to[0]); if (!t || still) continue;
-            const a = mid(c), b = mid(t), d = 1 / Math.sqrt(spd());
+            const t = q(e.to[0]); if (!t || still) return;
+            const a = mid(c.querySelector('.ic')), b = mid(t.querySelector('.ic')), d = 1 / Math.sqrt(spd()), side = c.parentNode.className.split(' ')[1], up = side === 'ally' ? -1 : 1;
+            lag = 150 * d;
             if (e.kind === 'heal') {
-              c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12) rotate(-4deg)' }, { transform: 'scale(1)' }], { duration: 300 * d });
-            } else if (e.kind === 'melee') {
-              c.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + (b.x - a.x) * .45 + 'px,' + (b.y - a.y) * .45 + 'px) scale(1.1)', offset: .4 }, { transform: 'translate(0,0)' }], { duration: 300 * d, easing: 'ease-out' });
+              // 카드에서 나와 빛을 보내고 돌아간다
+              pop(c, [at(a.x, a.y, 1, 0), at(a.x, a.y + up * 16, 1.6, -10), at(a.x, a.y + up * 16, 1.7, 10), at(a.x, a.y, 1, 0)], 420 * d);
+              const sp = document.createElement('i'); sp.className = 'spark'; fx.appendChild(sp);
+              sp.animate([{ transform: at(a.x, a.y + up * 16, .6, 0), opacity: 1 }, { transform: at(b.x, b.y, 1.5, 180), opacity: .2 }], { duration: 300 * d, delay: 90 * d, fill: 'backwards', easing: 'ease-in' }).onfinish = () => sp.remove();
+            } else if (e.kind === 'melee' || e.kind === 'hunt') {
+              // 카드에서 튀어나와 상대에게 달려들어 들이받고 제자리로 돌아온다
+              const far = e.kind === 'hunt' ? .92 : .8, hx = a.x + (b.x - a.x) * far, hy = a.y + (b.y - a.y) * far, tilt = (b.x >= a.x ? 1 : -1) * 22;
+              pop(c, [at(a.x, a.y, 1, 0), { transform: at(a.x, a.y + up * 22, 1.7, -tilt * .6), offset: .22 }, { transform: at(hx, hy, 1.9, tilt), offset: .5 }, { transform: at(hx - (b.x - a.x) * .08, hy - (b.y - a.y) * .08, 1.7, tilt * .4), offset: .62 }, at(a.x, a.y, 1, 0)], 440 * d, 'ease-in-out');
+              setTimeout(() => burst(b.x, b.y), 220 * d); lag = 220 * d;
             } else if (e.kind === 'ranged') {
-              const sh = document.createElement('i'); sh.className = 'shot ' + c.parentNode.className.split(' ')[1]; fx.appendChild(sh);
-              sh.animate([{ transform: 'translate(' + a.x + 'px,' + a.y + 'px)' }, { transform: 'translate(' + b.x + 'px,' + b.y + 'px)' }], { duration: 240 * d, easing: 'ease-in' }).onfinish = () => sh.remove();
-              c.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92)' }, { transform: 'scale(1)' }], { duration: 200 * d });
+              // 카드에서 나와 움찔하며 쏜다
+              pop(c, [at(a.x, a.y, 1, 0), { transform: at(a.x, a.y + up * 20, 1.7, 0), offset: .3 }, { transform: at(a.x, a.y + up * 8, 1.5, -12), offset: .5 }, { transform: at(a.x, a.y + up * 20, 1.6, 0), offset: .7 }, at(a.x, a.y, 1, 0)], 420 * d);
+              const sh = document.createElement('i'); sh.className = 'shot ' + side; fx.appendChild(sh);
+              sh.animate([{ transform: 'translate(' + a.x + 'px,' + (a.y + up * 20) + 'px)' }, { transform: 'translate(' + b.x + 'px,' + b.y + 'px)' }], { duration: 170 * d, delay: 150 * d, fill: 'backwards', easing: 'ease-in' }).onfinish = () => { sh.remove(); burst(b.x, b.y); };
+              lag = 320 * d;
             } else {
-              const ring = document.createElement('i'); ring.className = 'ring ' + c.parentNode.className.split(' ')[1]; ring.style.left = a.x + 'px'; ring.style.top = a.y + 'px'; fx.appendChild(ring);
-              ring.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(9)', opacity: 0 }], { duration: 520 * d, easing: 'ease-out' }).onfinish = () => ring.remove();
-              c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300 * d });
+              // 한가운데로 뛰어나와 몸을 돌리며 전체를 휩쓴다
+              const m = { x: (a.x + bf.clientWidth / 2) / 2, y: a.y + (bf.clientHeight / 2 - a.y) * .75 };
+              pop(c, [at(a.x, a.y, 1, 0), { transform: at(m.x, m.y, 2.1, 0), offset: .3 }, { transform: at(m.x, m.y, 2.3, 360), offset: .7 }, at(a.x, a.y, 1, 0)], 560 * d);
+              const ring = document.createElement('i'); ring.className = 'ring ' + side; ring.style.left = m.x + 'px'; ring.style.top = m.y + 'px'; fx.appendChild(ring);
+              ring.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(10)', opacity: 0 }], { duration: 460 * d, delay: 170 * d, fill: 'backwards', easing: 'ease-out' }).onfinish = () => ring.remove();
+              lag = 300 * d;
             }
-          } else if (e.t === 'hit') {
+          }
+        }
+        function react(e, c) {
+          if (e.t === 'hit') {
             const u = [...s.a, ...s.e].find(x => x.id === e.id);
             c.querySelector('.hp i').style.width = (100 * e.hp / u.max) + '%';
             c.querySelector('.h').textContent = e.hp;
@@ -163,11 +190,11 @@
             c.appendChild(d); setTimeout(() => d.remove(), 650);
           } else if (e.t === 'buff') { c.querySelector('.a').textContent = e.atk; }
           else if (e.t === 'boom') {
-            if (still) continue;
+            if (still) return;
             const a = mid(c), ring = document.createElement('i'); ring.className = 'ring boom'; ring.style.left = a.x + 'px'; ring.style.top = a.y + 'px'; fx.appendChild(ring);
             ring.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(12)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => ring.remove();
             bf.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 260 });
-          } else if (e.t === 'die') { c.classList.add('dead'); if (u_boss(s, e.id) && !still) bf.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 380 }); }
+          } else if (e.t === 'die') { if (!still) { const m = mid(c.querySelector('.ic')), dir = c.parentNode.className.indexOf('ally') >= 0 ? 1 : -1; pop(c, [{ transform: at(m.x, m.y, 1.2, 0), opacity: 1 }, { transform: at(m.x + 14, m.y - 34, 1.7, 120), opacity: 1, offset: .35 }, { transform: at(m.x + 40, m.y + dir * 60, 1.1, 420), opacity: 0 }], 620, 'ease-in'); } c.classList.add('dead'); if (u_boss(s, e.id) && !still) bf.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 380 }); }
         }
       };
       setTimeout(() => {

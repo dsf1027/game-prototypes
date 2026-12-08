@@ -201,6 +201,13 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .bf .row{justify-content:center;position:relative;z-index:1}
 .bf .vs{text-align:center;font-family:var(--display);color:var(--lamp);letter-spacing:6px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:3px}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+.spr{position:absolute;left:0;top:0;line-height:1;pointer-events:none;filter:drop-shadow(0 7px 6px rgba(0,0,0,.55));will-change:transform}
+.u .ic{transition:opacity .12s}.u .ic.out{opacity:.15}
+.u.dead .ic{opacity:.1}
+.hitfx{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;background:radial-gradient(#fff 0 22%,#ffd76a 40%,#ff7a4d 62%,transparent 64%);
+  clip-path:polygon(50% 0,61% 32%,95% 20%,72% 47%,100% 62%,66% 64%,70% 100%,50% 74%,28% 100%,33% 65%,0 60%,28% 46%,6% 18%,40% 32%);animation:hitfx .26s ease-out forwards}
+@keyframes hitfx{from{transform:scale(.3) rotate(-20deg);opacity:1}to{transform:scale(1.5) rotate(15deg);opacity:0}}
+.spark{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:radial-gradient(#fff 0 25%,var(--ok) 55%,transparent 70%);box-shadow:0 0 12px 4px rgba(99,214,160,.6)}
 .shot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 10px 3px rgba(255,115,97,.7)}
 .shot.ally{background:var(--lamp);box-shadow:0 0 10px 3px rgba(243,179,90,.7)}
 .ring{position:absolute;width:26px;height:26px;border-radius:50%;border:3px solid var(--danger)}
