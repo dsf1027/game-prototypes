@@ -17,6 +17,10 @@
 
 그림은 임시 이모지이고 소리는 없습니다.
 
+## marble — 구슬 낙하 공방
+
+핀이 박힌 판에 구슬을 떨어뜨려 점수를 내고, 번 금화로 특수 핀을 사서 판을 개조하는 12라운드 점수 빌드 게임. `marble/index.html`을 열면 실행된다. 물리와 규칙은 `marble/engine.js`에 있어 Node로 균형 시뮬레이션을 돌릴 수 있다.
+
 ## 글꼴
 
 `abyss/fonts/`의 Galmuri11은 Lee Minseo(quiple)의 글꼴이며 SIL Open Font License 1.1로 배포됩니다. 라이선스 전문은 `abyss/fonts/OFL-Galmuri.txt`에 있습니다. 픽셀 모드에서만 사용합니다.
