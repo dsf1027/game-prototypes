@@ -16,3 +16,7 @@
 - `sfx.js` (abyss만): 효과음과 배경음 합성
 
 그림은 임시 이모지이고 소리는 없습니다.
+
+## 글꼴
+
+`abyss/fonts/`의 Galmuri11은 Lee Minseo(quiple)의 글꼴이며 SIL Open Font License 1.1로 배포됩니다. 라이선스 전문은 `abyss/fonts/OFL-Galmuri.txt`에 있습니다. 픽셀 모드에서만 사용합니다.

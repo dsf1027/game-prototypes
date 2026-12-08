@@ -231,6 +231,47 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .opts .rare{border-color:rgba(243,179,90,.7)}.opts .rare b{color:var(--lamp)}
 @media (max-width:420px){.band{grid-template-columns:44px 30px minmax(0,1fr) auto;padding-left:26px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 픽셀 모드: 도트 글꼴, 각진 틀, 층진 배경, 도트로 바꾼 캐릭터 */
+@font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+body.px{--body:"Galmuri11","DungGeunMo",monospace;--display:"Galmuri11","DungGeunMo",monospace;font-size:14px;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed;
+  background:#081424;image-rendering:pixelated}
+body.px *,body.px *::before,body.px *::after{border-radius:0!important;text-shadow:none!important;letter-spacing:0!important}
+body.px .pxi{width:1.25em;height:1.25em;vertical-align:-.25em;image-rendering:pixelated;display:inline-block}
+body.px .u .ic .pxi,body.px .spr .pxi,body.px .catch .pxi,body.px .fish .pxi{width:1.3em;height:1.3em;vertical-align:middle}
+body.px .u{border:2px solid #e6efe8;background:#16324f;box-shadow:3px 3px 0 #000;transition:opacity .2s steps(3),transform .2s steps(3)}
+body.px .u.boss{border-color:var(--danger)}
+body.px .u .hp{height:6px;border:1px solid #000;background:#3a1d1d}body.px .u .hp i{transition:none}
+body.px .note,body.px .sea,body.px .bf,body.px .sheet{border:2px solid #e6efe8;box-shadow:4px 4px 0 #000}
+body.px button{border-width:2px!important;box-shadow:3px 3px 0 #000;transition:none}
+body.px button:active:not(:disabled){transform:translate(3px,3px);box-shadow:none}
+body.px .hbtn,body.px .autoBtn{box-shadow:2px 2px 0 #000}
+body.px .seg li{border-width:2px}body.px .seg li.now{animation:none;outline:2px solid #fff}
+body.px .top h1{font-size:26px;font-weight:700;color:var(--lamp);text-shadow:3px 3px 0 #000!important}
+body.px .fp{background:linear-gradient(#8fa6bd 0 10%,#a6b8c8 10% 20%,#c0c8d2 20% 30%,#dccfcb 30% 40%,#28364a 40%)}
+body.px .s1 .fp{background:linear-gradient(#2a333d 0 13%,#3f4954 13% 26%,#5c6670 26% 40%,#222d38 40%)}
+body.px .s2 .fp{background:radial-gradient(2px 2px at 12% 8%,#fff 99%,transparent),radial-gradient(2px 2px at 30% 22%,#fff 99%,transparent),radial-gradient(2px 2px at 58% 6%,#fff 99%,transparent),radial-gradient(2px 2px at 90% 12%,#fff 99%,transparent),linear-gradient(#070b20 0 14%,#141838 14% 28%,#2a2850 28% 40%,#141b36 40%)}
+body.px .ocean{left:0;right:0;background:linear-gradient(#5b6f84 0 4%,#3f5166 4% 12%,#2d3c50 12% 30%,#1f2a3a 30% 60%,#141c28 60%)}
+body.px .s1 .ocean{background:linear-gradient(#4a565f 0 4%,#33404b 4% 12%,#232e39 12% 30%,#171f28 30% 60%,#0d1218 60%)}
+body.px .s2 .ocean{background:linear-gradient(#34366a 0 4%,#1f2648 4% 12%,#151c38 12% 30%,#0d1226 60%,#080b18 60%)}
+body.px .swell{animation-timing-function:steps(6);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='60' shape-rendering='crispEdges'%3E%3Cg fill='%23fff' fill-opacity='.16'%3E%3Cpath d='M8 10h28v4H8zM40 6h16v4H40zM100 32h32v4h-32zM136 28h20v4h-20zM66 24h20v4H66z'/%3E%3C/g%3E%3Cg fill='%23000' fill-opacity='.25'%3E%3Cpath d='M30 44h28v5H30zM112 8h28v5h-28z'/%3E%3C/g%3E%3C/svg%3E")}
+body.px .cloud{filter:none;height:8px;background:rgba(230,215,215,.7);box-shadow:16px -8px 0 rgba(230,215,215,.7);animation-timing-function:steps(60)}
+body.px .vig{display:none}
+body.px .rig,body.px .dial svg{shape-rendering:crispEdges}
+body.px .rig .shd{filter:brightness(0)}
+body.px .zones{background:linear-gradient(#176c80 0 16.6%,#10536a 16.6% 33.3%,#0a3c54 33.3% 50%,#06283d 50% 66.6%,#031727 66.6% 83.3%,#020d18 83.3%)}
+body.px .band{border-bottom:2px solid rgba(0,0,0,.35)}body.px .band.cur{background:rgba(243,179,90,.3);box-shadow:inset 4px 0 0 var(--lamp)}
+body.px .fish,body.px .spr{filter:none}body.px .fish{animation-timing-function:steps(2)}
+body.px .line{width:2px}body.px .line.taut{animation:none}
+body.px .hud>span,body.px #skyNote{background:#031018;border:2px solid #e6efe8}
+body.px #skyNote{color:var(--foam);top:68px}
+body.px .hud .pip{width:6px;height:6px}
+body.px .hitfx{clip-path:polygon(40% 0,60% 0,60% 20%,80% 20%,80% 40%,100% 40%,100% 60%,80% 60%,80% 80%,60% 80%,60% 100%,40% 100%,40% 80%,20% 80%,20% 60%,0 60%,0 40%,20% 40%,20% 20%,40% 20%);background:#ffd76a;animation-timing-function:steps(3)}
+body.px .splash,body.px .ripple{border-radius:0}
+body.px .toast{font-size:28px;text-shadow:3px 3px 0 #000!important;animation-timing-function:steps(6)}
+body.px .banner{box-shadow:4px 4px 0 #000}
+body.px .plate .nm{font-size:14px}body.px .plate .ds{font-size:11px}body.px .u .nm{font-size:11px}body.px .u .st,body.px .u .tg{font-size:10px}
 </style>
 </head>
 <body>
@@ -242,6 +283,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     <span class="chip">금화 <b class="gold" id="tGold">0</b></span>
     <span class="chip chipCasts">남은 던지기 <b id="tCasts">4</b><span id="tCarry"></span></span>
     <button type="button" class="hbtn" id="btnPort">항구</button>
+    <button type="button" class="hbtn" id="btnPixel" aria-pressed="false">픽셀 꺼짐</button>
     <button type="button" class="hbtn" id="btnSound" aria-pressed="true">소리 켜짐</button>
   </header>
   <nav class="route" aria-label="항로"><div class="segs" id="segs"></div><p class="rule" id="rule"></p></nav>
@@ -280,6 +322,47 @@ const safe = () => S.first && S.up.sonar > 0;
 const rk = d => AB.risk(d, S, safe());
 const fm = m => m.toLocaleString('ko-KR') + 'm';
 
+// 픽셀 모드: 이모지를 작은 캔버스에 그렸다가 크게 늘려 도트 그림처럼 보이게 한다
+const Pixel = (() => {
+  const cache = {}, SEL = '.ic,.fish,.spr,.catch,.hud .crew i', N = 18; let on = false, obs = null;
+  function sprite(ch) {
+    if (cache[ch]) return cache[ch];
+    const big = document.createElement('canvas'), c = document.createElement('canvas'); big.width = big.height = 72; c.width = c.height = N;
+    const g = big.getContext('2d'); g.font = '56px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 36, 40);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(big, 0, 0, N, N);
+    const im = x.getImageData(0, 0, N, N), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 100) d[i + 3] = 0; else { d[i + 3] = 255; for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, Math.round(d[i + k] / 36) * 36); } }
+    // 검은 외곽선 한 줄
+    const out = new Uint8ClampedArray(d), A = (px, py) => px < 0 || py < 0 || px >= N || py >= N ? 0 : d[(py * N + px) * 4 + 3];
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) if (!A(px, py) && (A(px - 1, py) || A(px + 1, py) || A(px, py - 1) || A(px, py + 1))) { const i = (py * N + px) * 4; out[i] = 12; out[i + 1] = 16; out[i + 2] = 28; out[i + 3] = 255; }
+    im.data.set(out); x.putImageData(im, 0, 0);
+    return cache[ch] = c.toDataURL();
+  }
+  function conv(el) {
+    for (const n of [...el.childNodes]) if (n.nodeType === 3 && n.nodeValue.trim() && /\p{Extended_Pictographic}/u.test(n.nodeValue)) {
+      const img = document.createElement('img'); img.className = 'pxi'; img.alt = n.nodeValue; img.src = sprite(n.nodeValue.trim()); img.draggable = false; el.replaceChild(img, n);
+    }
+  }
+  const scan = root => { if (root.nodeType !== 1) return; if (root.matches(SEL)) conv(root); root.querySelectorAll(SEL).forEach(conv); };
+  function apply() {
+    document.body.classList.toggle('px', on);
+    const b = $('#btnPixel'); if (b) { b.textContent = on ? '픽셀 켜짐' : '픽셀 꺼짐'; b.setAttribute('aria-pressed', on); }
+    if (on) {
+      scan(document.body);
+      obs = obs || new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') { const p = m.target.parentElement; if (p && p.matches(SEL)) conv(p); } else { if (m.target.nodeType === 1 && m.target.matches(SEL)) conv(m.target); m.addedNodes.forEach(scan); } } });
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } else {
+      if (obs) obs.disconnect();
+      document.querySelectorAll('img.pxi').forEach(i => i.replaceWith(document.createTextNode(i.alt)));
+    }
+    if (typeof Rig !== 'undefined') Rig.redraw();
+  }
+  return {
+    isOn: () => on,
+    init() { try { on = localStorage.getItem('abyss-pixel') === '1'; } catch (e) {} apply(); },
+    toggle() { on = !on; try { localStorage.setItem('abyss-pixel', on ? '1' : '0'); } catch (e) {} apply(); }
+  };
+})();
 // 1인칭 낚싯대: 액션캠을 머리에 단 것처럼 장갑 낀 손, 릴, 앞으로 뻗은 낚싯대를 그리고 매 프레임 휘어짐과 릴 회전을 계산한다
 const Rig = (() => {
   let svg, W = 0, H = 320, raf = 0, last = 0, bend = 0, vel = 0, target = 0, ang = 0, spin = 0, spinTo = 0, cast = false, dep = 0, icon = '', wob = 0, t = 0, limp = 0, r0 = -1, rdur = 1, rp = 0, man = false, mp = 0;
@@ -692,6 +775,7 @@ function pickEventOpt(i) {
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   const a = t.dataset.act;
+  if (t.id === 'btnPixel') { Pixel.toggle(); Sfx.play('tick'); return; }
   if (t.id === 'btnSound') { Sfx.toggle(); Sfx.play('tick'); render(); }
   else if (t.id === 'btnPort') { if (S.phase !== 'battle') { portOpen = true; Sfx.play('open'); render(); } }
   else if (t.id === 'go') battle();
@@ -721,6 +805,7 @@ document.addEventListener('click', e => {
 // 브라우저는 첫 클릭 전에는 소리를 막는다. 첫 클릭에서 배경음을 켠다
 document.addEventListener('pointerdown', () => { if (Sfx.isOn()) Sfx.music(S.phase === 'battle' ? 'night' : 'day'); }, { once: true });
 function start(data) {
+  Pixel.init();
   M = loadMeta();
   let d = data && data.round ? data : null;
   if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}

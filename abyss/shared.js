@@ -131,7 +131,7 @@
       // 카드 속 캐릭터를 카드 밖으로 꺼내 움직인다. 그동안 카드 안 그림은 흐려진다
       const pop = (c, frames, dur, easing) => {
         const ic = c.querySelector('.ic'), sp = document.createElement('span');
-        sp.className = 'spr'; sp.textContent = ic.textContent; sp.style.fontSize = getComputedStyle(ic).fontSize; fx.appendChild(sp); ic.classList.add('out');
+        sp.className = 'spr'; sp.innerHTML = ic.innerHTML; sp.style.fontSize = getComputedStyle(ic).fontSize; fx.appendChild(sp); ic.classList.add('out');
         const an = sp.animate(frames.map(f => typeof f === 'string' ? { transform: f } : f), { duration: dur, easing: easing || 'ease-out' });
         an.onfinish = () => { sp.remove(); ic.classList.remove('out'); }; return an;
       };
