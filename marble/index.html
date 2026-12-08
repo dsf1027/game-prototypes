@@ -44,6 +44,15 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .over{position:absolute;inset:0;background:rgba(10,6,4,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
 .over h2{font-family:var(--display);font-size:26px;margin:0;color:var(--brass)}
 .over p{margin:0;max-width:280px}
+.bag{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--panel);border-top:1px solid var(--rule)}
+.bag button{display:flex;align-items:center;gap:5px;padding:4px 9px;font-size:12.5px;border-radius:14px}
+.bag button.sel{border-color:var(--brass);background:rgba(226,177,60,.18);font-weight:700}
+.bag .lbl{font-size:12px;opacity:.75;align-self:center;margin-right:2px}
+.mb{width:13px;height:13px;border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.4),inset 2px 2px 3px rgba(255,255,255,.6);flex:none}
+.trial{position:absolute;left:8px;right:8px;top:44px;text-align:center;font-size:12px;pointer-events:none}
+.trial span{background:rgba(120,30,24,.85);border:1px solid var(--bad);border-radius:10px;padding:1px 10px}
+.warn{border:1px solid var(--bad);border-radius:6px;padding:6px 10px;font-size:13px;margin:8px 0 0}
+.warn b{color:var(--bad)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -53,26 +62,29 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
     <h1>구슬 낙하 공방</h1>
     <span class="chip">라운드 <b id="tRound">1</b>/12</span>
     <span class="chip">금화 <b id="tGold">0</b></span>
+    <span class="chip" id="tBest"></span>
     <button type="button" class="hb" id="btnFast" aria-pressed="false">빠르게 끔</button>
     <button type="button" class="hb" id="btnSound" aria-pressed="true">소리 켬</button>
   </header>
   <div class="board">
     <canvas id="cv" width="360" height="540" aria-label="구슬 판"></canvas>
     <div class="goal"><div class="bar"><i id="bar"></i></div><div class="txt"><span>점수 <b id="tScore">0</b> / 목표 <b id="tQuota">0</b></span><span class="pips">남은 구슬 <b id="tBalls">5</b><span id="pips"></span></span></div></div>
+    <div class="trial" id="trial" hidden></div>
+    <div class="bag" id="bag"></div>
     <div class="over" id="over" hidden></div>
   </div>
   <div class="side">
     <div class="note" id="msg"></div>
     <div class="note" id="shop" hidden></div>
-    <div class="note"><h2>내 판의 핀</h2><ul class="list" id="legend"></ul><p class="small" id="upsNote"></p></div>
+    <div class="note"><h2>내 판의 핀과 구슬</h2><ul class="list" id="legend"></ul><p class="small" id="upsNote"></p></div>
     <button type="button" id="btnNew">처음부터 다시</button>
   </div>
 </div>
 <script src="engine.js"></script>
 <script>
 'use strict';
-const $ = s => document.querySelector(s), KEY = 'marble-run-v1', R = Math.random;
-const { W, H, BR, PR, TYPES, UPS, NB, BW, DIV_TOP, FLOOR } = MB;
+const $ = s => document.querySelector(s), KEY = 'marble-run-v2', R = Math.random;
+const { W, H, BR, PR, TYPES, UPS, NB, BW, DIV_TOP, FLOOR, MARBLES, MODS } = MB;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S, world = null, aim = W / 2, fast = false, fx = [], flash = {}, acc = 0, last = 0, combo = 0, shake = 0;
 
@@ -89,8 +101,10 @@ const Snd = (() => {
 })();
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.pegs && d.pegs.length === 53 && d.round >= 1 && d.round <= 12) return d; } catch (e) {} return null; }
-function newGame() { S = MB.newRun(); S.msg = '판 위쪽을 눌러 구슬을 떨어뜨리세요. 핀에 맞을 때마다 점수가 쌓이고, 떨어진 양동이의 배수가 곱해집니다.'; world = null; save(); render(); }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.pegs && d.pegs.length === 53 && d.bag && d.queue && d.round >= 1 && d.round <= 12) return d; } catch (e) {} return null; }
+let best = 0; try { best = +localStorage.getItem('marble-best') || 0; } catch (e) {}
+function record(n) { if (n > best) { best = n; try { localStorage.setItem('marble-best', n); } catch (e) {} } }
+function newGame() { S = MB.newRun(); S.sel = 0; S.msg = '판 위쪽을 눌러 구슬을 떨어뜨리세요. 핀에 맞을 때마다 점수가 쌓이고, 떨어진 양동이의 배수가 곱해집니다. 한 구슬로 8번 이상 맞히면 <b>연타</b>로 배수가 오릅니다.'; world = null; save(); render(); }
 
 function render() {
   $('#tRound').textContent = S.round; $('#tGold').textContent = S.gold; $('#tScore').textContent = S.score; $('#tQuota').textContent = MB.quota(S); $('#tBalls').textContent = S.balls;
@@ -99,20 +113,29 @@ function render() {
   $('#msg').innerHTML = S.msg || '';
   $('#btnFast').textContent = fast ? '빠르게 켬' : '빠르게 끔'; $('#btnFast').setAttribute('aria-pressed', fast);
   $('#btnSound').textContent = Snd.isOn() ? '소리 켬' : '소리 끔'; $('#btnSound').setAttribute('aria-pressed', Snd.isOn());
+  $('#tBest').innerHTML = best ? '최고 <b>' + (best > 12 ? '완주' : best + '라운드') + '</b>' : '';
+  const md = MODS[S.round], tr = $('#trial'); tr.hidden = !(md && S.phase === 'play'); if (md) tr.innerHTML = '<span>시련 · ' + md.t + ': ' + md.d + '</span>';
+  if (S.sel == null || S.sel >= S.queue.length) S.sel = 0;
+  $('#bag').innerHTML = S.phase === 'play' ? '<span class="lbl">다음 구슬</span>' + S.queue.map((k, i) => '<button type="button" data-sel="' + i + '" class="' + (i === S.sel ? 'sel' : '') + '" title="' + MARBLES[k].d + '"><i class="mb" style="background:' + MARBLES[k].c + '"></i>' + MARBLES[k].t + '</button>').join('') + (S.queue[S.sel] && S.queue[S.sel] !== 'st' ? '<span class="lbl" style="flex-basis:100%">' + MARBLES[S.queue[S.sel]].d + '</span>' : '')
+    : '<span class="lbl">구슬 주머니</span>' + S.bag.map(k => '<button type="button" disabled style="opacity:1"><i class="mb" style="background:' + MARBLES[k].c + '"></i>' + MARBLES[k].t + '</button>').join('');
   const cnt = {}; S.pegs.forEach(p => cnt[p.t] = (cnt[p.t] || 0) + 1);
-  $('#legend').innerHTML = Object.keys(TYPES).filter(k => cnt[k]).map(k => '<li><span class="dot" style="background:' + TYPES[k].c + '"></span><span><b>' + TYPES[k].t + ' ×' + cnt[k] + '</b>' + (k === 'n' && MB.up(S, 'sand') ? '맞으면 +' + (1 + MB.up(S, 'sand')) + '점' : TYPES[k].d) + '</span><span></span></li>').join('');
+  $('#legend').innerHTML = Object.keys(TYPES).filter(k => cnt[k]).map(k => '<li><span class="dot" style="background:' + TYPES[k].c + '"></span><span><b>' + TYPES[k].t + ' ×' + cnt[k] + '</b>' + (k === 'n' && MB.up(S, 'sand') ? '맞으면 +' + (1 + MB.up(S, 'sand')) + '점' : TYPES[k].d) + '</span><span></span></li>').join('') +
+    [...new Set(S.bag)].filter(k => k !== 'st').map(k => '<li><i class="mb" style="background:' + MARBLES[k].c + ';width:16px;height:16px"></i><span><b>' + MARBLES[k].t + ' ×' + S.bag.filter(x => x === k).length + '</b>' + MARBLES[k].d + '</span><span></span></li>').join('');
   const us = Object.keys(UPS).filter(k => MB.up(S, k)); $('#upsNote').textContent = us.length ? '공방 개조: ' + us.map(k => UPS[k].t + ' ' + MB.up(S, k) + '단계').join(' · ') : '';
   const shop = $('#shop'); shop.hidden = S.phase !== 'shop';
   if (S.phase === 'shop') {
     const sh = S.shop;
-    shop.innerHTML = '<h2>공방 상점</h2>' + (S.held ? '<p style="margin:0 0 8px;color:var(--brass)"><b>' + TYPES[S.held].t + '</b>을(를) 샀습니다. 판에서 바꿀 <b>나무 핀</b>을 누르세요. <button type="button" data-undo style="padding:2px 8px;font-size:12px">구매 취소</button></p>' : '') + '<ul class="list">' +
-      sh.pegs.map((o, i) => { const c = MB.pegCost(S, o.k); return '<li class="' + (o.sold ? 'sold' : '') + '"><span class="dot" style="background:' + TYPES[o.k].c + '"></span><span><b>' + TYPES[o.k].t + '</b>' + TYPES[o.k].d + '</span><button type="button" data-peg="' + i + '"' + (o.sold || S.held || S.gold < c ? ' disabled' : '') + '>' + (o.sold ? '팔림' : '금화 ' + c) + '</button></li>'; }).join('') +
-      sh.ups.map((o, i) => { const c = MB.upCost(S, o.k); return '<li class="' + (o.sold ? 'sold' : '') + '"><span class="dot sq"></span><span><b>' + UPS[o.k].t + '</b>' + UPS[o.k].d + '</span><button type="button" data-up="' + i + '"' + (o.sold || S.held || S.gold < c ? ' disabled' : '') + '>' + (o.sold ? '팔림' : '금화 ' + c) + '</button></li>'; }).join('') +
-      '</ul><div class="row"><button type="button" data-reroll' + (S.held || S.gold < 2 + sh.rerolls ? ' disabled' : '') + '>물건 바꾸기 · 금화 ' + (2 + sh.rerolls) + '</button><button type="button" class="primary" data-next' + (S.held ? ' disabled' : '') + '>다음 라운드로</button></div>';
+    const nm = MODS[S.round + 1], busyShop = S.held || S.move, mo = sh.marble, mc = MB.marbleCost(S, mo.k);
+    shop.innerHTML = '<h2>공방 상점</h2>' + (S.move ? '<p style="margin:0 0 8px;color:var(--brass)">' + (S.move.from == null ? '옮길 <b>특수 핀</b>을 누르세요.' : '이제 <b>바꿀 자리의 핀</b>을 누르세요.') + ' <button type="button" data-moveoff style="padding:2px 8px;font-size:12px">그만두기</button></p>' : '') + (S.held ? '<p style="margin:0 0 8px;color:var(--brass)"><b>' + TYPES[S.held].t + '</b>을(를) 샀습니다. 판에서 바꿀 <b>나무 핀</b>을 누르세요. <button type="button" data-undo style="padding:2px 8px;font-size:12px">구매 취소</button></p>' : '') + '<ul class="list">' +
+      sh.pegs.map((o, i) => { const c = MB.pegCost(S, o.k); return '<li class="' + (o.sold ? 'sold' : '') + '"><span class="dot" style="background:' + TYPES[o.k].c + '"></span><span><b>' + TYPES[o.k].t + '</b>' + TYPES[o.k].d + '</span><button type="button" data-peg="' + i + '"' + (o.sold || busyShop || S.gold < c ? ' disabled' : '') + '>' + (o.sold ? '팔림' : '금화 ' + c) + '</button></li>'; }).join('') +
+      '<li class="' + (mo.sold ? 'sold' : '') + '"><i class="mb" style="background:' + MARBLES[mo.k].c + ';width:16px;height:16px"></i><span><b>' + MARBLES[mo.k].t + '</b>' + MARBLES[mo.k].d + ' (쇠구슬 하나와 교체)</span><button type="button" data-marble' + (mo.sold || busyShop || S.gold < mc ? ' disabled' : '') + '>' + (mo.sold ? (S.bag.includes('st') ? '팔림' : '쇠구슬 없음') : '금화 ' + mc) + '</button></li>' +
+      sh.ups.map((o, i) => { const c = MB.upCost(S, o.k); return '<li class="' + (o.sold ? 'sold' : '') + '"><span class="dot sq"></span><span><b>' + UPS[o.k].t + '</b>' + UPS[o.k].d + '</span><button type="button" data-up="' + i + '"' + (o.sold || busyShop || S.gold < c ? ' disabled' : '') + '>' + (o.sold ? '팔림' : '금화 ' + c) + '</button></li>'; }).join('') +
+      '</ul>' + (nm ? '<p class="warn"><b>다음 라운드는 시련</b> · ' + nm.t + ': ' + nm.d + '</p>' : '') + '<div class="row"><button type="button" data-move' + (busyShop || S.gold < 1 || !S.pegs.some(p => p.t !== 'n') ? ' disabled' : '') + '>핀 자리 바꾸기 · 금화 1</button><button type="button" data-reroll' + (busyShop || S.gold < 2 + sh.rerolls ? ' disabled' : '') + '>물건 바꾸기 · 금화 ' + (2 + sh.rerolls) + '</button></div><div class="row"><button type="button" class="primary" data-next' + (busyShop ? ' disabled' : '') + '>다음 라운드로 · 목표 ' + MB.getQuota()[S.round] + '점</button></div>';
   }
   const over = $('#over'); over.hidden = !(S.phase === 'lost' || S.phase === 'won');
+  if (S.phase === 'lost') record(S.round); if (S.phase === 'won') record(13);
   if (S.phase === 'lost') over.innerHTML = '<h2>공방 문을 닫습니다</h2><p>라운드 ' + S.round + '에서 목표 ' + MB.quota(S) + '점에 ' + (MB.quota(S) - S.score) + '점이 모자랐습니다.</p><button type="button" class="primary" data-new>다시 시작</button>';
-  if (S.phase === 'won') over.innerHTML = '<h2>명장의 판 완성!</h2><p>12라운드를 모두 넘겼습니다. 마지막 라운드 점수 ' + S.score + '점.</p><button type="button" class="primary" data-new>새 판으로 다시</button>';
+  if (S.phase === 'won') over.innerHTML = '<h2>명장의 판 완성!</h2><p>12라운드를 모두 넘겼습니다. 마지막 라운드 점수 ' + S.score + '점.</p><p style="font-size:13px;opacity:.8">특수 핀 ' + S.pegs.filter(p => p.t !== 'n').length + '개 · 특수 구슬 ' + S.bag.filter(k => k !== 'st').length + '개로 완주</p><button type="button" class="primary" data-new>새 판으로 다시</button>';
 }
 
 // ---------- 그리기 ----------
@@ -127,18 +150,19 @@ function draw(now) {
   // 양동이
   for (let i = 0; i < NB; i++) {
     const m = MB.bucketMult(S, i), hot = m >= 3; g.fillStyle = hot ? 'rgba(226,177,60,.22)' : m >= 1.5 ? 'rgba(226,177,60,.1)' : 'rgba(255,255,255,.04)'; g.fillRect(i * BW + 1, DIV_TOP, BW - 2, H - DIV_TOP);
-    g.fillStyle = hot ? '#ffd76a' : '#d8c8b0'; g.font = '700 17px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.fillText('×' + m, i * BW + BW / 2, H - 20);
+    g.fillStyle = hot ? '#ffd76a' : '#d8c8b0'; g.font = '700 17px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.fillText('×' + m, i * BW + BW / 2, H - 20); if (m === 0) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(i * BW + 2, DIV_TOP + 6, BW - 4, H - DIV_TOP); g.fillStyle = '#ff6b5e'; g.fillText('구멍', i * BW + BW / 2, H - 20); }
   }
   g.fillStyle = '#6b4a30'; for (let d = 0; d <= NB; d++) { g.fillRect(d * BW - 2, DIV_TOP, 4, H - DIV_TOP); g.beginPath(); g.arc(d * BW, DIV_TOP, 3, 0, 7); g.fill(); }
   // 겨냥선
   if (S.phase === 'play' && world && !world.balls.length && S.balls > 0 || S.phase === 'play' && !world) {
     g.setLineDash([4, 6]); g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(aim, 60); g.lineTo(aim, 98); g.stroke(); g.setLineDash([]);
-    ball(aim, 48 + Math.sin(now / 300) * 2, .9);
+    ball(aim, 48 + Math.sin(now / 300) * 2, .9, S.queue[S.sel]);
   }
   // 핀
-  const placing = S.phase === 'shop' && S.held;
+  const placing = S.phase === 'shop' && S.held, moving = S.phase === 'shop' && S.move;
   S.pegs.forEach((p, i) => {
-    const f = flash[i] ? Math.max(0, 1 - (now - flash[i]) / 220) : 0, r = PR + f * 3.5, c = TYPES[p.t].c;
+    const rusty = S.rust && S.rust.includes(i) && p.t === 'n', f = flash[i] ? Math.max(0, 1 - (now - flash[i]) / 220) : 0, r = PR + f * 3.5, c = rusty ? '#5a4033' : TYPES[p.t].c;
+    if (moving && (S.move.from == null ? p.t !== 'n' : i !== S.move.from) || moving && i === S.move.from) { g.strokeStyle = i === S.move.from ? '#fff' : 'rgba(255,215,106,' + (.4 + .4 * Math.sin(now / 180)) + ')'; g.lineWidth = i === S.move.from ? 2.5 : 1.5; g.beginPath(); g.arc(p.x, p.y, PR + 5, 0, 7); g.stroke(); }
     if (placing && p.t === 'n') { g.strokeStyle = 'rgba(255,215,106,' + (.5 + .4 * Math.sin(now / 180)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, PR + 5, 0, 7); g.stroke(); }
     if (f > 0) { g.fillStyle = 'rgba(255,255,255,' + f * .5 + ')'; g.beginPath(); g.arc(p.x, p.y, r + 5, 0, 7); g.fill(); }
     const gr = g.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, c); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.fillStyle = gr; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1;
@@ -149,13 +173,13 @@ function draw(now) {
     if (p.t === 'f') { g.fillStyle = '#fff'; for (let a = 0; a < 4; a++) { g.fillRect(p.x + Math.cos(a * 1.57 + now / 400) * 3 - 1, p.y + Math.sin(a * 1.57 + now / 400) * 3 - 1, 2, 2); } }
   });
   // 구슬
-  if (world) for (const b of world.balls) { b.tr = b.tr || []; b.tr.push([b.x, b.y]); if (b.tr.length > 7) b.tr.shift(); b.tr.forEach((t, k) => { g.fillStyle = 'rgba(255,255,255,' + (k / 40) + ')'; g.beginPath(); g.arc(t[0], t[1], BR * k / 8, 0, 7); g.fill(); }); ball(b.x, b.y, 1);
+  if (world) for (const b of world.balls) { b.tr = b.tr || []; b.tr.push([b.x, b.y]); if (b.tr.length > 7) b.tr.shift(); b.tr.forEach((t, k) => { g.fillStyle = 'rgba(255,255,255,' + (k / 40) + ')'; g.beginPath(); g.arc(t[0], t[1], BR * k / 8, 0, 7); g.fill(); }); ball(b.x, b.y, 1, b.k);
     g.fillStyle = b.mult > 1 ? '#e7a6f2' : '#fff'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillText(b.pts + (b.mult > 1 ? '×' + b.mult : ''), b.x, b.y - 13); }
   // 떠오르는 숫자
   fx = fx.filter(e => now - e.t0 < e.life);
   for (const e of fx) { const k = (now - e.t0) / e.life; g.globalAlpha = 1 - k * k; g.fillStyle = e.c; g.font = '700 ' + e.size + 'px sans-serif'; g.textAlign = 'center'; g.fillText(e.s, e.x, e.y - k * 26); g.globalAlpha = 1; }
 }
-function ball(x, y, a) { const gr = g.createRadialGradient(x - 3, y - 3, 1, x, y, BR); gr.addColorStop(0, '#fff'); gr.addColorStop(.6, '#b6bec5'); gr.addColorStop(1, '#5d656c'); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(x, y, BR, 0, 7); g.fill(); g.globalAlpha = 1; }
+function ball(x, y, a, k) { const c = MARBLES[k || 'st'].c, gr = g.createRadialGradient(x - 3, y - 3, 1, x, y, BR); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, c); gr.addColorStop(1, 'rgba(0,0,0,.6)'); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.arc(x, y, BR, 0, 7); g.fill(); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(x, y, BR, 0, 7); g.fill(); g.globalAlpha = 1; }
 const pop = (x, y, s, c, size, life) => { if (!still || size > 14) fx.push({ x, y, s, c: c || '#fff', size: size || 12, life: life || 700, t0: performance.now() }); };
 
 // ---------- 진행 ----------
@@ -174,10 +198,11 @@ function onEvent(e, now) {
   else if (e.t === 'mult') pop(p.x, p.y - 12, '배수 +0.5', '#e7a6f2', 12);
   else if (e.t === 'gold') { pop(p.x, p.y - 12, '금화 +1', '#ffd76a', 12); Snd.coin(); $('#tGold').textContent = S.gold; }
   else if (e.t === 'split') pop(p.x, p.y - 12, '쪼개짐!', '#9fd8ff', 12);
+  else if (e.t === 'combo') { pop(e.b.x, e.b.y - 26, '연타 ' + e.n + '! 배수 +' + e.add, '#ffd76a', 16, 1000); shake = 4; Snd.coin(); }
   else if (e.t === 'boom') { shake = 5; pop(p.x, p.y - 14, '펑!', '#ff8fa3', 14); }
-  else if (e.t === 'land') { const big = e.gain >= MB.quota(S) * .3; pop(e.x, DIV_TOP - 8, '+' + e.gain, big ? '#ffd76a' : '#fff', big ? 24 : 17, 1100); if (big) shake = 7; Snd.land(big);
+  else if (e.t === 'land') { const big = e.gain >= MB.quota(S) * .3; pop(e.x, DIV_TOP - 8, '+' + e.gain, big ? '#ffd76a' : '#fff', big ? 24 : 17, 1100); if (big) shake = 7; Snd.land(big); if (e.coins) { pop(e.x, DIV_TOP - 34, '금화 +' + e.coins, '#ffd76a', 15, 1000); $('#tGold').textContent = S.gold; }
     $('#tScore').textContent = S.score; const pct = Math.min(100, 100 * S.score / MB.quota(S)); $('#bar').style.width = pct + '%'; $('#bar').classList.toggle('done', pct >= 100);
-    S.lastLand = e.pts + '점 × 구슬 배수 ' + e.mult + ' × 양동이 ' + MB.bucketMult(S, e.bucket) + ' = <b>' + e.gain + '점</b>'; }
+    S.lastLand = e.pts + '점 × 구슬 배수 ' + e.mult + ' × 양동이 ' + MB.bucketMult(S, e.bucket) + ' = <b>' + e.gain + '점</b> (핀 ' + e.hits + '번)'; }
 }
 function landed() {
   const r = MB.settle(S);
@@ -189,7 +214,16 @@ function landed() {
 }
 function dropAt(x) {
   if (S.phase !== 'play' || world && world.balls.length || S.balls <= 0) return;
-  world = MB.world(S); MB.drop(world, x); S.balls--; combo = 0; acc = 0; Snd.drop(); $('#tBalls').textContent = S.balls; $('#pips').innerHTML = '<i></i>'.repeat(S.balls);
+  const k = S.queue.splice(S.sel || 0, 1)[0]; S.sel = 0;
+  world = MB.world(S); MB.drop(world, x, k); S.balls = S.queue.length; $('#bag').innerHTML = ''; combo = 0; acc = 0; Snd.drop(); $('#tBalls').textContent = S.balls; $('#pips').innerHTML = '<i></i>'.repeat(S.balls);
+}
+function movePeg(x, y) {
+  let best = -1, bd = 26 * 26; S.pegs.forEach((p, i) => { if (S.move.from == null && p.t === 'n') return; const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i; } });
+  if (best < 0) return;
+  if (S.move.from == null) { S.move.from = best; render(); return; }
+  if (best === S.move.from) { S.move.from = null; render(); return; }
+  const a = S.pegs[S.move.from], b = S.pegs[best], t = a.t, v = a.v; a.t = b.t; a.v = b.v; b.t = t; b.v = v; flash[best] = flash[S.move.from] = performance.now();
+  S.gold -= 1; S.move = null; S.msg = '핀 자리를 바꿨습니다.'; Snd.buy(); save(); render();
 }
 function place(x, y) {
   let best = -1, bd = 26 * 26; S.pegs.forEach((p, i) => { if (p.t !== 'n') return; const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = i; } });
@@ -198,18 +232,22 @@ function place(x, y) {
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
 cv.addEventListener('pointermove', e => { aim = Math.max(BR + 2, Math.min(W - BR - 2, pos(e)[0])); });
 cv.addEventListener('pointerdown', e => { aim = Math.max(BR + 2, Math.min(W - BR - 2, pos(e)[0])); });
-cv.addEventListener('pointerup', e => { const [x, y] = pos(e); if (S.phase === 'shop' && S.held) place(x, y); else dropAt(x); });
+cv.addEventListener('pointerup', e => { const [x, y] = pos(e); if (S.phase === 'shop' && S.move) movePeg(x, y); else if (S.phase === 'shop' && S.held) place(x, y); else dropAt(x); });
 addEventListener('keydown', e => { if (e.code === 'ArrowLeft') aim = Math.max(BR + 2, aim - 8); else if (e.code === 'ArrowRight') aim = Math.min(W - BR - 2, aim + 8); else if (e.code === 'Space' || e.code === 'Enter') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); dropAt(aim); } });
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'btnFast') { fast = !fast; render(); }
   else if (t.id === 'btnSound') { Snd.toggle(); render(); }
   else if (t.id === 'btnNew' || t.dataset.new != null) { if (t.id === 'btnNew' && S.phase !== 'lost' && S.phase !== 'won' && S.round > 1 && !confirm('지금 판을 버리고 처음부터 다시 할까요?')) return; newGame(); }
+  else if (t.dataset.sel != null) { S.sel = +t.dataset.sel; render(); }
+  else if (t.dataset.marble != null) { const o = S.shop.marble, c = MB.marbleCost(S, o.k); if (S.gold >= c && !o.sold && MB.buyMarble(S, o.k)) { S.gold -= c; o.sold = true; S.msg = '<b>' + MARBLES[o.k].t + '</b>을(를) 주머니에 넣었습니다. ' + MARBLES[o.k].d + '.'; Snd.buy(); save(); render(); } }
+  else if (t.dataset.move != null) { S.move = { from: null }; render(); cv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  else if (t.dataset.moveoff != null) { S.move = null; render(); }
   else if (t.dataset.peg != null) { const o = S.shop.pegs[+t.dataset.peg], c = MB.pegCost(S, o.k); if (S.gold >= c && !o.sold) { S.gold -= c; o.sold = true; S.held = o.k; S.heldAt = [+t.dataset.peg, c]; Snd.buy(); save(); render(); cv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
   else if (t.dataset.undo != null) { if (S.held && S.heldAt) { S.gold += S.heldAt[1]; S.shop.pegs[S.heldAt[0]].sold = false; S.held = null; S.heldAt = null; save(); render(); } }
-  else if (t.dataset.up != null) { const o = S.shop.ups[+t.dataset.up], c = MB.upCost(S, o.k); if (S.gold >= c && !o.sold) { S.gold -= c; o.sold = true; S.ups[o.k] = MB.up(S, o.k) + 1; S.msg = '<b>' + UPS[o.k].t + '</b>: ' + UPS[o.k].d + '.'; Snd.buy(); save(); render(); } }
+  else if (t.dataset.up != null) { const o = S.shop.ups[+t.dataset.up], c = MB.upCost(S, o.k); if (S.gold >= c && !o.sold) { S.gold -= c; o.sold = true; MB.buyUp(S, o.k); S.msg = '<b>' + UPS[o.k].t + '</b>: ' + UPS[o.k].d + '.'; Snd.buy(); save(); render(); } }
   else if (t.dataset.reroll != null) { const c = 2 + S.shop.rerolls; if (S.gold >= c) { S.gold -= c; const n = S.shop.rerolls + 1; MB.stock(S, R); S.shop.rerolls = n; save(); render(); } }
-  else if (t.dataset.next != null) { MB.nextRound(S); S.msg = '라운드 ' + S.round + '. 목표는 <b>' + MB.quota(S) + '점</b>입니다.'; save(); render(); cv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  else if (t.dataset.next != null) { MB.nextRound(S, R); S.sel = 0; S.msg = '라운드 ' + S.round + '. 목표는 <b>' + MB.quota(S) + '점</b>입니다.' + (MODS[S.round] ? ' <b style="color:var(--bad)">시련 · ' + MODS[S.round].t + '</b>: ' + MODS[S.round].d + '.' : ''); save(); render(); cv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 });
 S = load(); if (S) render(); else newGame();
 requestAnimationFrame(loop);
