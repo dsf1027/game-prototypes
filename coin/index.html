@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>동전 한 닢 결투</title>
+<style>
+:root{--bg:#14110f;--panel:#1f1a16;--rule:#3d332a;--ink:#efe6d8;--dim:#a39683;--gold:#e0b04a;--red:#e2574a;--blue:#5aa7e0;--ok:#7fd08a;--display:"Gowun Batang","AppleMyungjo","Batang",serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(120% 80% at 50% 0,#241c16,var(--bg) 60%);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.45;min-height:100vh}
+.wrap{max-width:460px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-family:var(--display);font-size:20px;margin:0 auto 0 0;color:var(--gold);letter-spacing:1px}
+.chip{font-size:12.5px;color:var(--dim)}.chip b{color:var(--gold);font-family:var(--display);font-size:16px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.4;cursor:not-allowed}
+.hb{padding:2px 9px;font-size:12px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.who b{font-family:var(--display);font-size:18px}.who .boss{color:var(--red)}
+.who span{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:5px 0}
+.bar i{display:block;height:100%;background:var(--red);transition:width .35s}
+.me .bar i{background:var(--ok)}
+.say{font-size:13px;color:var(--dim);font-style:italic;margin:0}
+.intent{margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(226,87,74,.1);border:1px dashed rgba(226,87,74,.5);font-size:14px}
+.intent b{color:var(--red);font-size:16px}
+.intent.big{background:rgba(226,87,74,.25);border-style:solid}
+.intent small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.foecoins{display:flex;gap:8px;justify-content:center;min-height:0;margin-top:6px}
+/* 동전 */
+.table{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+.slot{display:flex;flex-direction:column;align-items:center;gap:6px;width:96px}
+.coin{width:76px;height:76px;position:relative;transform-style:preserve-3d;perspective:400px}
+.coin .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .2s}
+.coin .f{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,#e0b04a 45%,#8a6418);border:3px solid #6e4f12;box-shadow:inset 0 0 0 4px rgba(255,255,255,.18),0 4px 8px rgba(0,0,0,.5);color:#3a2a08;font-family:var(--display);font-weight:700}
+.coin .b{transform:rotateX(180deg);background:radial-gradient(circle at 35% 30%,#d8d2c4,#8f8878 45%,#4a453b);border-color:#3a362e;color:#2a2620;font-size:22px}
+.coin.small{width:44px;height:44px}.coin.small .f{font-size:17px;border-width:2px}
+.coin.foe .f:not(.b){background:radial-gradient(circle at 35% 30%,#ffd0c8,#e2574a 45%,#7a1f17);border-color:#5a1610;color:#fff}
+.coin.tails .in{transform:rotateX(180deg)}
+.coin.spin .in{animation:spin var(--dur,.9s) cubic-bezier(.2,.6,.3,1) forwards}
+@keyframes spin{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-46px) rotateX(calc(var(--end) * .6))}100%{transform:translateY(0) rotateX(var(--end))}}
+.coin.hit{filter:drop-shadow(0 0 10px var(--gold))}
+.coin.dud{filter:grayscale(.6) brightness(.7)}
+.nm{font-size:12px;text-align:center;line-height:1.25;min-height:2.5em}
+.nm b{display:block;font-size:12.5px}.nm span{color:var(--gold);font-variant-numeric:tabular-nums}
+.tg{display:flex;width:100%;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.tg button{flex:1;border:0;border-radius:0;padding:6px 0;font-size:12.5px;background:transparent}
+.tg button.on.a{background:var(--red);color:#fff;font-weight:700}.tg button.on.d{background:var(--blue);color:#06202e;font-weight:700}
+.val{font-size:12.5px;min-height:1.4em;font-weight:700;text-align:center}
+.val.a{color:#ff9a8f}.val.d{color:#9fd0ff}.val.z{color:var(--dim);font-weight:400}
+.sum{display:flex;justify-content:center;gap:16px;font-size:14px;min-height:1.6em;font-variant-numeric:tabular-nums}
+.sum b{font-family:var(--display);font-size:20px}.sum .a b{color:#ff9a8f}.sum .d b{color:#9fd0ff}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 120px}
+.primary{background:var(--gold);color:#1a1206;border-color:var(--gold);font-weight:700}
+#msg{font-size:14px;min-height:3em;border-left:3px solid var(--gold)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:left}.opts button b{display:block;font-family:var(--display);font-size:16px;color:var(--gold)}.opts button.sel{border-color:var(--gold);background:rgba(224,176,74,.14)}
+.over{text-align:center;padding:22px 14px}.over h2{font-family:var(--display);font-size:24px;color:var(--gold);margin:0 0 8px}
+.pop{position:absolute;left:50%;top:0;transform:translateX(-50%);font-weight:700;font-size:20px;pointer-events:none;animation:pop .9s ease-out forwards;white-space:nowrap}
+@keyframes pop{from{transform:translate(-50%,10px);opacity:0}20%{opacity:1}to{transform:translate(-50%,-30px);opacity:0}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.coin.spin .in{animation-duration:.01s}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>동전 한 닢 결투</h1>
+    <span class="chip">결투 <b id="tDuel">1</b>/10</span>
+    <span class="chip" id="tBest"></span>
+    <button type="button" class="hb" id="btnSound">소리 켬</button>
+    <button type="button" class="hb" id="btnNew">처음부터</button>
+  </header>
+  <section class="card" id="foeCard" style="position:relative"></section>
+  <section class="card" id="play">
+    <div class="table" id="table"></div>
+    <div class="sum" id="sum"></div>
+    <div class="row" id="ctrl"></div>
+  </section>
+  <section class="card me" id="meCard" style="position:relative"></section>
+  <div class="card" id="msg"></div>
+</div>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), KEY = 'coin-run-v1', R = Math.random, { COINS, FOES } = CD;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, still ? Math.min(ms, 60) : ms));
+let S, acts = [], res = null, stage = 'choose', busy = false, pickR = null, best = 0;
+try { best = +localStorage.getItem('coin-best') || 0; } catch (e) {}
+
+const Snd = (() => { let ctx = null, on = true; try { on = localStorage.getItem('coin-sound') !== '0'; } catch (e) {}
+  function tone(f, d, type, vol, slide) { if (!on) return; try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(vol || .08, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+  return { isOn: () => on, toggle() { on = !on; try { localStorage.setItem('coin-sound', on ? '1' : '0'); } catch (e) {} },
+    flip() { tone(1800, .05, 'square', .03); setTimeout(() => tone(2400, .04, 'square', .02), 60); }, heads(n) { tone(660 * Math.pow(1.19, n), .18, 'triangle', .1); }, tails() { tone(180, .16, 'sine', .08); },
+    hit() { tone(220, .2, 'sawtooth', .07, 90); }, block() { tone(520, .12, 'square', .05); }, hurt() { tone(140, .3, 'sawtooth', .09, 60); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .22, 'triangle', .09), i * 100)); }, lose() { [330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, .3, 'sawtooth', .05), i * 150)); } }; })();
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.coins && d.duel >= 0 && d.duel < 10 && d.phase) return d; } catch (e) {} return null; }
+function record(n) { if (n > best) { best = n; try { localStorage.setItem('coin-best', n); } catch (e) {} } }
+function newGame() { S = CD.newRun(); S.msg = '동전마다 <b>공격</b>에 걸지 <b>방어</b>에 걸지 정하고 던지세요. 앞면이 나와야 효과가 있습니다. 앞면이 연달아 나오면 값이 1.5배, 2배로 오릅니다.'; begin(); }
+function begin() { acts = S.coins.map(() => 'a'); res = null; stage = S.phase === 'choose' ? 'choose' : S.phase; pickR = null; save(); render(); }
+
+const hitTxt = h => h.map(([p, d]) => '<b>' + p + '%</b> 확률로 <b>' + d + '</b> 피해').join(' + ');
+const face = (k, act) => k === 'twoface' ? '兩' : act === 'd' ? '🛡' : '⚔';
+function coinHTML(cls, front, back) { return '<div class="coin ' + cls + '"><div class="in"><div class="f">' + front + '</div><div class="f b">' + (back || '×') + '</div></div></div>'; }
+function render() {
+  const fo = CD.foe(S), it = CD.intent(S), nx = CD.nextIntent(S);
+  $('#tDuel').textContent = S.duel + 1; $('#tBest').innerHTML = best ? '최고 <b>' + (best > 10 ? '완주' : best + '번째') + '</b>' : '';
+  $('#btnSound').textContent = Snd.isOn() ? '소리 켬' : '소리 끔';
+  $('#foeCard').innerHTML = '<div class="who"><b class="' + (fo.boss ? 'boss' : '') + '">' + (fo.boss ? '두목 · ' : '') + fo.t + '</b><span>체력 ' + S.ehp + ' / ' + fo.hp + '</span></div><div class="bar"><i style="width:' + (100 * S.ehp / fo.hp) + '%"></i></div><p class="say">"' + fo.say + '"</p>' +
+    (S.phase === 'choose' || stage === 'result' ? '<div class="intent' + (it.big ? ' big' : '') + '">이번 턴: ' + hitTxt(it.hits) + (it.guard ? ' · 내 공격 <b>' + it.guard + '</b> 막음' : '') + '<small>다음 턴: ' + nx.hits.map(([p, d]) => p + '% ' + d + ' 피해').join(' + ') + (nx.guard ? ' · ' + nx.guard + ' 막음' : '') + (nx.big ? ' — 큰 한 방' : '') + '</small></div>' : '') + '<div class="foecoins" id="foeCoins"></div>';
+  $('#meCard').innerHTML = '<div class="who"><b>나</b><span>체력 ' + S.hp + ' / ' + S.max + ' · 다시 던지기 ' + S.rerolls + '회</span></div><div class="bar"><i style="width:' + (100 * S.hp / S.max) + '%"></i></div>';
+  $('#msg').innerHTML = S.msg || '';
+  const table = $('#table'), ctrl = $('#ctrl'), sum = $('#sum');
+  if (S.phase === 'reward') return renderReward();
+  if (S.phase === 'lost' || S.phase === 'won') { record(S.phase === 'won' ? 11 : S.duel + 1); table.innerHTML = '<div class="over"><h2>' + (S.phase === 'won' ? '동전의 새 주인' : '쓰러졌습니다') + '</h2><p>' + (S.phase === 'won' ? '열 번의 결투를 모두 이겼습니다. 확률은 이제 당신 편입니다.' : (S.duel + 1) + '번째 결투, ' + CD.foe(S).t + '에게 졌습니다.') + '</p></div>'; sum.innerHTML = ''; ctrl.innerHTML = '<button type="button" class="primary" data-new>다시 시작</button>'; return; }
+  if (stage === 'choose') {
+    table.innerHTML = S.coins.map((c, i) => { const d = COINS[c.k], p = CD.chance(S, i); return '<div class="slot" data-i="' + i + '">' + coinHTML('', face(c.k, acts[i])) + '<div class="nm" title="' + d.d + '"><b>' + d.t + '</b>앞면 <span>' + p + '%</span> · ' + (acts[i] === 'a' ? '공격 ' + d.atk : '방어 ' + d.def) + '</div><div class="tg"><button type="button" class="a' + (acts[i] === 'a' ? ' on' : '') + '" data-act="' + i + ':a">공격</button><button type="button" class="d' + (acts[i] === 'd' ? ' on' : '') + '" data-act="' + i + ':d">방어</button></div></div>'; }).join('');
+    const ea = S.coins.reduce((a, c, i) => a + (acts[i] === 'a' ? CD.chance(S, i) * COINS[c.k].atk / 100 : 0), 0), ed = S.coins.reduce((a, c, i) => a + (acts[i] === 'd' ? CD.chance(S, i) * COINS[c.k].def / 100 : 0), 0);
+    sum.innerHTML = '<span style="color:var(--dim);font-size:12.5px">연속 보너스를 빼고 기대하는 값: 공격 ' + ea.toFixed(1) + ' · 방어 ' + ed.toFixed(1) + '</span>';
+    ctrl.innerHTML = '<button type="button" class="primary" data-flip' + (busy ? ' disabled' : '') + '>동전을 던진다</button>';
+  }
+}
+function showResults() {
+  const t = CD.tally(S, res), table = $('#table');
+  table.innerHTML = res.map((r, j) => { const row = t.rows[j], d = COINS[r.k]; return '<div class="slot" data-j="' + j + '">' + coinHTML((r.heads ? 'hit' : 'tails dud'), face(r.k, r.act)) + '<div class="nm"><b>' + (r.extra ? '한 닢 더' : d.t) + '</b>' + (r.heads ? '앞면' : '뒷면') + (row.mult > 1 ? ' · <span>연속 ×' + row.mult + '</span>' : '') + '</div><div class="val ' + (row.v ? r.act : 'z') + '">' + (row.v ? (r.act === 'a' ? '공격 +' : '방어 +') + row.v : '꽝') + '</div>' + (stage === 'result' && !r.heads && !r.extra && S.rerolls > 0 ? '<button type="button" style="padding:3px 8px;font-size:12px" data-reroll="' + j + '">다시 던지기</button>' : '') + '</div>'; }).join('');
+  $('#sum').innerHTML = '<span class="a">공격 <b>' + t.atk + '</b></span><span class="d">방어 <b>' + t.blk + '</b></span>' + (t.risk ? '<span style="color:var(--red)">빈틈 +' + t.risk + '%</span>' : '');
+  const hasExtra = res.some(r => r.extra);
+  $('#ctrl').innerHTML = stage === 'result' ? '<button type="button" data-extra' + (hasExtra ? ' disabled' : '') + ' title="앞면이면 공격 3(연속 보너스 이어짐), 뒷면이면 상대 명중률 +20%">한 닢 더 건다 (50%)</button><button type="button" class="primary" data-go>이대로 승부</button>' : '';
+  return t;
+}
+async function spinCoin(el, heads, dur) { el.classList.remove('tails', 'hit', 'dud'); el.style.setProperty('--end', (1440 + (heads ? 0 : 180)) + 'deg'); el.style.setProperty('--dur', (dur || 900) + 'ms'); void el.offsetWidth; el.classList.add('spin'); Snd.flip(); await wait(dur || 900); el.classList.remove('spin'); el.classList.toggle('tails', !heads); el.classList.add(heads ? 'hit' : 'dud'); }
+async function doFlip() {
+  if (busy || stage !== 'choose') return; busy = true; stage = 'flipping'; $('#ctrl').innerHTML = ''; document.querySelectorAll('.tg button').forEach(b => b.disabled = true);
+  res = CD.flipAll(S, acts, R);
+  // 동전을 하나씩 던져 보여 준다. 엽전 꾸러미가 한 번 더 던지는 것도 차례로
+  let streak = 0; const shown = [];
+  for (const r of res) { shown.push(r); const first = shown.filter(x => x.i === r.i).length === 1, el = document.querySelector('.slot[data-i="' + r.i + '"] .coin');
+    await spinCoin(el, r.heads, first ? 850 : 600); if (r.heads) Snd.heads(streak++); else { Snd.tails(); streak = 0; } await wait(180); }
+  stage = 'result'; busy = false; showResults(); render2();
+}
+function render2() { $('#meCard').querySelector('span').textContent = '체력 ' + S.hp + ' / ' + S.max + ' · 다시 던지기 ' + S.rerolls + '회'; }
+async function reroll(j) {
+  if (busy || stage !== 'result' || S.rerolls <= 0) return; busy = true; S.rerolls--; const r = res[j];
+  const el = document.querySelector('.slot[data-j="' + j + '"] .coin'); r.heads = R() * 100 < CD.chance(S, r.i); await spinCoin(el, r.heads, 700); r.heads ? Snd.heads(1) : Snd.tails();
+  // 엽전 꾸러미는 다시 던져 앞면이 나와도 이어 던지지 않는다
+  busy = false; showResults(); render2();
+}
+async function extra() {
+  if (busy || stage !== 'result' || res.some(r => r.extra)) return; busy = true; const r = CD.extraFlip(R); res.push({ ...r, heads: true }); showResults();
+  const el = document.querySelector('.slot[data-j="' + (res.length - 1) + '"] .coin'); res[res.length - 1].heads = r.heads; await spinCoin(el, r.heads, 800); r.heads ? Snd.heads(2) : Snd.tails(); busy = false; showResults();
+}
+function pop(card, txt, color) { const el = document.createElement('span'); el.className = 'pop'; el.style.color = color; el.textContent = txt; card.appendChild(el); setTimeout(() => el.remove(), 900); }
+async function go() {
+  if (busy || stage !== 'result') return; busy = true; stage = 'resolve'; $('#ctrl').innerHTML = '';
+  const t = CD.tally(S, res), it = CD.intent(S), fo = CD.foe(S), ev = CD.resolve(S, t, R), parts = [];
+  for (const e of ev) {
+    if (e.t === 'atk') { if (e.dealt) { Snd.hit(); $('#foeCard').classList.add('shake'); setTimeout(() => $('#foeCard').classList.remove('shake'), 320); pop($('#foeCard'), '-' + e.dealt, '#ff9a8f'); } parts.push(e.dealt ? '<b>' + e.dealt + '</b> 피해를 줬습니다' + (e.guard ? '(' + e.guard + ' 막힘)' : '') : t.atk ? '공격이 전부 막혔습니다' : '공격하지 않았습니다');
+      $('#foeCard .bar i').style.width = (100 * S.ehp / fo.hp) + '%'; $('#foeCard .who span').textContent = '체력 ' + S.ehp + ' / ' + fo.hp; await wait(550); }
+    else if (e.t === 'heal') { pop($('#meCard'), '+' + e.h, '#7fd08a'); parts.push('체력 +' + e.h); }
+    else if (e.t === 'foe') {
+      const box = $('#foeCoins'); box.insertAdjacentHTML('beforeend', coinHTML('small foe', '⚔')); const el = box.lastChild; await spinCoin(el, e.hit, 800);
+      if (e.hit) { if (e.take) { Snd.hurt(); $('#meCard').classList.add('shake'); setTimeout(() => $('#meCard').classList.remove('shake'), 320); pop($('#meCard'), '-' + e.take, '#ff9a8f'); } else Snd.block(); parts.push('상대 동전 앞면(' + e.p + '%): ' + (e.take ? '<b>' + e.take + '</b> 피해' + (e.blocked ? ', ' + e.blocked + ' 막음' : '') : e.d + ' 전부 막음')); }
+      else { Snd.tails(); parts.push('상대 동전 뒷면(' + e.p + '%): 빗나감'); }
+      $('#meCard .bar i').style.width = (100 * S.hp / S.max) + '%'; render2(); await wait(450);
+    }
+    else if (e.t === 'win') { Snd.win(); parts.push('<b>' + fo.t + '</b>을(를) 쓰러뜨렸습니다!'); await wait(500); }
+    else if (e.t === 'lose') { Snd.lose(); await wait(500); }
+  }
+  S.msg = parts.join('. ') + '.';
+  if (S.phase === 'reward') { S.offers = CD.rewards(S, R); record(S.duel + 1); }
+  busy = false; begin();
+}
+function rewardName(r) { return r.type === 'coin' ? ['새 동전: ' + COINS[r.k].t, COINS[r.k].d + ' (내 동전 하나와 교체)'] : r.type === 'shave' ? ['동전 깎기', '내 동전 하나의 앞면 확률 +8%'] : r.type === 'heal' ? ['약초', '체력 +8'] : r.type === 'reroll' ? ['손재주', '결투마다 다시 던지기 +1회'] : ['네 번째 동전', '평범한 동전을 하나 더 들고 다닌다']; }
+function renderReward() {
+  const needSlot = pickR != null && (S.offers[pickR].type === 'coin' || S.offers[pickR].type === 'shave');
+  $('#table').innerHTML = '<div class="opts" style="width:100%"><p style="margin:0;color:var(--dim);font-size:13px">이겼습니다. 하나를 고르세요.' + (S.duel < 9 ? ' 다음 상대: <b style="color:var(--ink)">' + FOES[S.duel + 1].t + '</b>' : '') + '</p>' +
+    S.offers.map((r, i) => { const n = rewardName(r); return '<button type="button" class="' + (pickR === i ? 'sel' : '') + '" data-pick="' + i + '"><b>' + n[0] + '</b>' + n[1] + '</button>'; }).join('') + '</div>';
+  $('#sum').innerHTML = needSlot ? '<span style="font-size:13px;color:var(--gold)">' + (S.offers[pickR].type === 'coin' ? '어느 동전과 바꿀까요?' : '어느 동전을 깎을까요?') + '</span>' : '';
+  $('#ctrl').innerHTML = needSlot ? S.coins.map((c, i) => '<button type="button" data-slot="' + i + '">' + COINS[c.k].t + '<br><small style="color:var(--dim)">앞면 ' + Math.min(95, COINS[c.k].p + c.bonus) + '% · ' + COINS[c.k].atk + '/' + COINS[c.k].def + '</small></button>').join('') : '<button type="button" data-skip>아무것도 받지 않고 간다</button>';
+}
+function takeReward(i, slot) { CD.take(S, S.offers[i], slot); const n = rewardName(S.offers[i]); CD.nextDuel(S); S.msg = '<b>' + n[0] + '</b>. 체력을 조금 회복하고 다음 결투로 갑니다. 상대는 <b>' + CD.foe(S).t + '</b>.'; begin(); }
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (t.id === 'btnSound') { Snd.toggle(); render(); if (stage === 'result') showResults(); }
+  else if (t.id === 'btnNew' || d.new != null) { if (t.id === 'btnNew' && S.phase === 'choose' && S.duel > 0 && !confirm('지금 결투를 버리고 처음부터 다시 할까요?')) return; busy = false; newGame(); }
+  else if (d.act) { if (stage !== 'choose' || busy) return; const [i, a] = d.act.split(':'); acts[+i] = a; render(); }
+  else if (d.flip != null) doFlip();
+  else if (d.reroll != null) reroll(+d.reroll);
+  else if (d.extra != null) extra();
+  else if (d.go != null) go();
+  else if (d.pick != null) { const i = +d.pick, r = S.offers[i]; if (r.type === 'coin' || r.type === 'shave') { pickR = i; renderReward(); } else takeReward(i); }
+  else if (d.slot != null) takeReward(pickR, +d.slot);
+  else if (d.skip != null) { CD.nextDuel(S); S.msg = '빈손으로 다음 결투로 갑니다. 상대는 <b>' + CD.foe(S).t + '</b>.'; begin(); }
+});
+S = load(); if (S) begin(); else newGame();
+</script>
+</body>
+</html>

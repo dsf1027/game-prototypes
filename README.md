@@ -25,6 +25,10 @@
 
 산중 중계소 야간 근무자가 되어 다이얼을 돌려 잡음 속 방송을 받아 적는 다섯 밤짜리 공포 게임. 소리는 전부 코드로 합성하고 그림은 쓰지 않는다. 결말 3종. `radio/index.html`을 열면 실행된다.
 
+## coin — 동전 한 닢 결투
+
+동전마다 공격·방어에 걸고 던져 상대 10명과 차례로 겨루는 확률 결투 게임. 이기면 동전을 바꾸거나 깎아 앞면 확률을 기울인다. `coin/index.html`을 열면 실행된다. 규칙은 `coin/engine.js`에 있어 Node로 승률을 시뮬레이션할 수 있다.
+
 ## 글꼴
 
 `abyss/fonts/`의 Galmuri11은 Lee Minseo(quiple)의 글꼴이며 SIL Open Font License 1.1로 배포됩니다. 라이선스 전문은 `abyss/fonts/OFL-Galmuri.txt`에 있습니다. 픽셀 모드에서만 사용합니다.
